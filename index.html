@@ -151,9 +151,19 @@
         </div>
         <div class="flex items-center gap-2">
           <input id="inv-search" type="text" placeholder="Cevher ara..." class="w-36 sm:w-44 px-2.5 py-1 rounded bg-[#100e0c] border border-[#3a3028] text-xs text-stone-100 focus:outline-none focus:border-amber-500" />
+          <button id="btn-inv-export" type="button" class="px-2.5 py-1 rounded bg-sky-950/70 hover:bg-sky-900/70 border border-sky-500/50 text-[11px] font-semibold text-sky-200" title="Envanter kodunu kopyala">📤 Dışa Aktar</button>
+          <button id="btn-inv-import-toggle" type="button" class="px-2.5 py-1 rounded bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/50 text-[11px] font-semibold text-emerald-200" title="Envanter kodundan veya listeden yükle">📥 İçe Aktar</button>
           <button id="btn-inv-zero" type="button" class="px-2.5 py-1 rounded bg-red-950/60 hover:bg-red-900/60 border border-red-700/50 text-[11px] font-semibold text-red-200">0 Yap</button>
           <button id="btn-inv-test" type="button" class="px-2.5 py-1 rounded bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-[11px] font-semibold text-amber-200">+10 Test</button>
         </div>
+      </div>
+
+      <div id="inv-import-box" class="hidden px-4 py-2.5 bg-[#14110f] border-b border-[#342b24] space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] text-stone-300">Envanter kodunu (JSON) veya <code class="text-amber-300">Quartz: 27</code> gibi satırları yapıştır:</span>
+          <button id="btn-inv-import-apply" type="button" class="px-3 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold">Uygula</button>
+        </div>
+        <textarea id="inv-import-text" rows="3" placeholder='{"gold": 15000, "inventory": {"Quartz": 27, "Sapphire": 18}}' class="w-full px-2.5 py-1.5 rounded bg-[#0e0c0a] border border-[#3a3028] text-xs text-stone-100 font-mono focus:outline-none focus:border-emerald-500"></textarea>
       </div>
 
       <div class="p-4 overflow-y-auto space-y-3" id="inventory-list"></div>
@@ -1253,6 +1263,61 @@
       renderInventoryModal();
       renderAll();
       showToast('Tüm malzemelere +10 eklendi!', 'success');
+    });
+
+    document.getElementById('btn-inv-export').addEventListener('click', () => {
+      const compactInv = {};
+      Object.entries(state.inventory || {}).forEach(([k, v]) => {
+        if (Number(v) > 0) compactInv[k] = Number(v);
+      });
+      const payload = JSON.stringify({ gold: state.gold || 0, inventory: compactInv });
+      navigator.clipboard?.writeText(payload).catch(() => {});
+      const box = document.getElementById('inv-import-box');
+      const txt = document.getElementById('inv-import-text');
+      if (box && txt) {
+        txt.value = payload;
+        box.classList.remove('hidden');
+      }
+      showToast('Envanter kodu kopyalandı!', 'success');
+    });
+
+    document.getElementById('btn-inv-import-toggle').addEventListener('click', () => {
+      document.getElementById('inv-import-box').classList.toggle('hidden');
+    });
+
+    document.getElementById('btn-inv-import-apply').addEventListener('click', () => {
+      const raw = document.getElementById('inv-import-text').value.trim();
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.gold === 'number') state.gold = Math.max(0, parsed.gold);
+        if (parsed.inventory && typeof parsed.inventory === 'object') {
+          Object.entries(parsed.inventory).forEach(([k, v]) => {
+            state.inventory[k] = Math.max(0, Number(v) || 0);
+          });
+        } else if (!parsed.inventory) {
+          Object.entries(parsed).forEach(([k, v]) => {
+            if (k === 'gold') state.gold = Math.max(0, Number(v) || 0);
+            else state.inventory[k] = Math.max(0, Number(v) || 0);
+          });
+        }
+      } catch (e) {
+        // Satır satır "Cevher: Adet" formatını da destekle
+        raw.split(/\n|,/).forEach(line => {
+          const m = line.match(/^\s*(.+?)\s*[:=]\s*(\d+)\s*$/);
+          if (m) {
+            const key = m[1].trim();
+            const val = Math.max(0, Number(m[2]) || 0);
+            if (key.toLowerCase() === 'gold' || key.toLowerCase() === 'altın') state.gold = val;
+            else state.inventory[key] = val;
+          }
+        });
+      }
+      saveState();
+      renderInventoryModal();
+      renderAll();
+      document.getElementById('inv-import-box').classList.add('hidden');
+      showToast('Envanter koddan güncellendi!', 'success');
     });
 
     function updateLocationToggleUI() {
