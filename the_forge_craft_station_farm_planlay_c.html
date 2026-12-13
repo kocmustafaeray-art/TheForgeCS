@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Forge — Craft Station &amp; Farm Planlayıcı</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #0d0b0a;
+      --bg-panel: #161311;
+      --bg-card: #1f1a17;
+      --gold: #d4a64a;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #241913 0%, #0d0b0a 65%);
+      color: #f3ede4;
+      min-height: 100vh;
+    }
+    .forge-panel {
+      background: linear-gradient(180deg, #1b1714 0%, #14110f 100%);
+      border: 1px solid #3c3229;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 224, 170, 0.06);
+    }
+    .rarity-MYTHIC { border-color: #a83232; background: linear-gradient(180deg, rgba(140, 29, 29, 0.25) 0%, #1c1514 100%); }
+    .rarity-LEGENDARY { border-color: #c28b2c; background: linear-gradient(180deg, rgba(180, 125, 25, 0.22) 0%, #1c1812 100%); }
+    .rarity-EPIC { border-color: #7c3aed; background: linear-gradient(180deg, rgba(109, 40, 217, 0.22) 0%, #181420 100%); }
+    .rarity-DIVINE { border-color: #06b6d4; background: linear-gradient(180deg, rgba(8, 145, 178, 0.24) 0%, #121c20 100%); }
+    .rarity-UNCOMMON { border-color: #4d7c5b; background: linear-gradient(180deg, rgba(77, 124, 91, 0.2) 0%, #151916 100%); }
+    .rarity-RARE { border-color: #2563eb; background: linear-gradient(180deg, rgba(37, 99, 235, 0.2) 0%, #131822 100%); }
+    .rarity-RELIC { border-color: #a39e1e; background: linear-gradient(180deg, rgba(163, 158, 30, 0.22) 0%, #1b1b12 100%); }
+    .rarity-EXOTIC { border-color: #a855f7; background: linear-gradient(180deg, rgba(168, 85, 247, 0.22) 0%, #1d1322 100%); }
+
+    .badge-MYTHIC { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+    .badge-LEGENDARY { background: #78350f; color: #fde68a; border: 1px solid #f59e0b; }
+    .badge-EPIC { background: #4c1d95; color: #ddd6fe; border: 1px solid #8b5cf6; }
+    .badge-DIVINE { background: #164e63; color: #a5f3fc; border: 1px solid #22d3ee; }
+    .badge-UNCOMMON { background: #1f3a29; color: #bbf7d0; border: 1px solid #4ade80; }
+    .badge-RARE { background: #1e3a8a; color: #bfdbfe; border: 1px solid #3b82f6; }
+    .badge-RELIC { background: #4d4a11; color: #fef08a; border: 1px solid #eab308; }
+    .badge-EXOTIC { background: #581c87; color: #f5d0fe; border: 1px solid #d946ef; }
+
+    .selected-card {
+      box-shadow: 0 0 0 2px #f6c453, 0 0 18px rgba(246, 196, 83, 0.35);
+      transform: translateY(-1px);
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #120f0d; }
+    ::-webkit-scrollbar-thumb { background: #3f342c; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #5a4b3f; }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6">
+  <div class="max-w-7xl mx-auto forge-panel rounded-xl overflow-hidden">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#201b18] border-b border-[#3c3229]">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500/20 to-red-700/20 border border-amber-500/40 flex items-center justify-center">
+          <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-amber-100">Craft Station</h1>
+          <p class="text-xs text-stone-400">The Forge — En Düşük Seviye Ham Madde &amp; Farm Hesaplayıcı</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1 bg-[#14110f] border border-[#3a3028] rounded-lg px-2 py-1">
+          <span class="text-xs">👤</span>
+          <select id="profile-select" class="bg-transparent text-xs font-semibold text-stone-200 focus:outline-none cursor-pointer pr-1"></select>
+          <button id="btn-add-profile" type="button" class="text-[11px] px-1.5 py-0.5 rounded bg-[#26201b] hover:bg-[#342b24] text-amber-300 font-bold" title="Yeni Profil Ekle">+</button>
+        </div>
+        <button id="btn-add-gold" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#14110f] border border-amber-500/40 hover:border-amber-400 text-xs sm:text-sm font-semibold text-amber-300 transition" title="Altınını düzenle veya +25k ekle">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+          <span id="gold-display">$50,000</span>
+          <span class="text-[11px] text-amber-400/70 ml-1">+25k</span>
+        </button>
+
+        <button id="btn-inventory" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-700/25 hover:bg-emerald-700/40 border border-emerald-500/50 text-xs sm:text-sm font-semibold text-emerald-200 transition">
+          🎒 Envanterim
+        </button>
+
+        <button id="btn-new-recipe" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/50 text-xs sm:text-sm font-semibold text-amber-300 transition">
+          + Tarif Ekle
+        </button>
+      </div>
+    </header>
+
+    <!-- Region Tabs + Search Bar -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-2.5 bg-[#181412] border-b border-[#342b24]">
+      <nav id="tabs-container" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0" aria-label="Bölge Sekmeleri"></nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-pin-filter" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#120f0d] border border-[#3a3028] text-xs font-medium text-stone-300 hover:border-amber-500/50 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3H8v2h1v5.2l-2 2V14h4v7l1 1 1-1v-7h4v-1.8l-2-2V5h1V3z"/></svg>
+          <span>Sabitlenenler</span>
+        </button>
+        <button id="btn-toggle-locations" type="button" class="px-2.5 py-1.5 rounded-lg border text-xs font-medium transition flex items-center gap-1.5" title="Cevherlerin hangi realm ve taşlardan çıktığını aç/kapat">
+          <span>📍</span>
+          <span id="lbl-toggle-locations">Çıkış Yerleri: Açık</span>
+        </button>
+        <div class="relative flex-1 sm:w-56">
+          <svg class="w-4 h-4 text-stone-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="Tarif ara..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] focus:border-amber-500 focus:outline-none text-xs sm:text-sm text-stone-100 placeholder-stone-500" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Workspace: Left Grid + Right Inspector -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
+      <!-- Recipe Grid -->
+      <section class="lg:col-span-6 xl:col-span-6 flex flex-col">
+        <div id="recipe-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        <div id="empty-grid" class="hidden py-12 text-center text-stone-400 text-sm border border-dashed border-[#382f28] rounded-xl">
+          Aradığın kritere uygun tarif bulunamadı.
+        </div>
+      </section>
+
+      <!-- Recipe Inspector + Recursive Tree & Farm Planner -->
+      <aside class="lg:col-span-6 xl:col-span-6 bg-[#120f0d] border border-[#3a3028] rounded-xl p-4 flex flex-col gap-4">
+        <div id="inspector-content" class="space-y-4"></div>
+      </aside>
+    </main>
+
+
+  </div>
+
+  <!-- Inventory Modal -->
+  <div id="modal-inventory" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="forge-panel rounded-xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[#3c3229] bg-[#201b18]">
+        <div>
+          <h2 class="text-base font-bold text-amber-100">Envanterim (Cevher &amp; Altın Girişi)</h2>
+          <p class="text-[11px] text-stone-400">Elindeki miktarları doğrudan yaz; sistem ne kasman gerektiğini otomatik düşer.</p>
+        </div>
+        <button id="close-inventory" type="button" class="w-7 h-7 rounded-lg bg-[#2a231e] hover:bg-red-900/50 text-stone-300 font-bold">✕</button>
+      </div>
+
+      <div class="px-4 py-2.5 bg-[#181412] border-b border-[#342b24] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-bold text-amber-300">Altın ($):</label>
+          <input id="inv-gold-input" type="number" min="0" class="w-32 px-2.5 py-1 rounded bg-[#100e0c] border border-amber-500/40 text-xs font-bold text-amber-200 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="inv-search" type="text" placeholder="Cevher ara..." class="w-36 sm:w-44 px-2.5 py-1 rounded bg-[#100e0c] border border-[#3a3028] text-xs text-stone-100 focus:outline-none focus:border-amber-500" />
+          <button id="btn-inv-zero" type="button" class="px-2.5 py-1 rounded bg-red-950/60 hover:bg-red-900/60 border border-red-700/50 text-[11px] font-semibold text-red-200">0 Yap</button>
+          <button id="btn-inv-test" type="button" class="px-2.5 py-1 rounded bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-[11px] font-semibold text-amber-200">+10 Test</button>
+        </div>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3" id="inventory-list"></div>
+    </div>
+  </div>
+
+  <!-- Edit / New Recipe Modal -->
+  <div id="modal-editor" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="forge-panel rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[#3c3229] bg-[#201b18]">
+        <h2 id="editor-title" class="text-base font-bold text-amber-100">Tarifi Düzenle / Yeni Ekle</h2>
+        <button id="close-editor" type="button" class="w-7 h-7 rounded-lg bg-[#2a231e] hover:bg-red-900/50 text-stone-300 font-bold">✕</button>
+      </div>
+      <form id="editor-form" class="p-4 overflow-y-auto space-y-3 text-sm">
+        <input type="hidden" id="ed-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">Eşya Adı</label>
+            <input id="ed-name" type="text" required class="w-full px-3 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] text-stone-100" />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">Kategori / Bölge</label>
+            <select id="ed-tab" class="w-full px-3 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] text-stone-100"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">Nadirlik</label>
+            <select id="ed-rarity" class="w-full px-3 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] text-stone-100">
+              <option value="MYTHIC">MYTHIC</option>
+              <option value="LEGENDARY">LEGENDARY</option>
+              <option value="EPIC">EPIC</option>
+              <option value="DIVINE">DIVINE</option>
+              <option value="UNCOMMON">UNCOMMON</option>
+              <option value="RARE">RARE</option>
+              <option value="RELIC">RELIC</option>
+              <option value="EXOTIC">EXOTIC</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">Çarpan (örn. 9x)</label>
+            <input id="ed-mult" type="text" placeholder="9x Multiplier" class="w-full px-3 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] text-stone-100" />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">Süre (saniye)</label>
+            <input id="ed-time" type="number" min="1" value="300" class="w-full px-3 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] text-stone-100" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">Altın Maliyeti ($)</label>
+            <input id="ed-gold" type="number" min="0" value="15000" class="w-full px-3 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] text-stone-100" />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">Renk (Hex)</label>
+            <input id="ed-color" type="color" value="#e2e8f0" class="w-full h-9 rounded-lg bg-[#100e0c] border border-[#3a3028] p-1" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">Gereken Malzemeler (Her satıra: Malzeme Adı, Adet)</label>
+          <textarea id="ed-ingredients" rows="3" placeholder="Rainbow Crystal, 3" class="w-full px-3 py-2 rounded-lg bg-[#100e0c] border border-[#3a3028] text-stone-100 font-mono text-xs"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">Kısa Not / Trait</label>
+          <input id="ed-note" type="text" placeholder="Örn: Silah veya zırh üretiminde yüksek çarpan sağlar" class="w-full px-3 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] text-stone-100" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancel-editor" type="button" class="px-4 py-2 rounded-lg bg-[#2a231e] text-stone-300 font-medium">İptal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    const TABS = [
+      { id: 'forgotten', label: 'Forgotten Kingdom', color: '#e2e8f0' },
+      { id: 'frostspire', label: 'Frostspire Expanse', color: '#38bdf8' },
+      { id: 'sakura', label: 'Crimson Sakura', color: '#e879f9' },
+      { id: 'galaxite', label: 'Galaxite', color: '#a855f7' },
+      { id: 'medallions', label: 'Medallions', color: '#22d3ee' }
+    ];
+
+
+    const TAB_IMAGES = {"forgotten": "data:image/webp;base64,UklGRsoBAABXRUJQVlA4IL4BAAAwCACdASocABwAPj0YikMiIaEUBqggA8SzgFYZddPd0a8DXu/+Aajtnv8vQr2GaQ9TQtRo8j8AShdrmH/knHZObS/ESP99dOHZAAD+/1cwD9vWle9u6zdXNc+ZAcRVvnLUK5unYf6VAW3KH9+XqwWDZDHDvAvPnUZChg3UXAldzf5T8xUd3/pP3AHTXnxTMbPWXX5wvzt207rr98bc7E4KZOV92poRjyQXVKpk++nODuaqXFH6fqEWHwdhCuQeKnNxXvJOULANJi8YoqiosfG4Trw1wZMsjrmni8k1jEVhymuUqQcwnj+DLuyR2uCKWt+Fj6KetDa1UQFBaweK0GaFIrQt4DxLdXFUIfotUi10lHrcdGm1w0vrtptaboOf+2Kvy3xXSsvYvHwLD/78Lssfva/J6I34u09JzPRP+IEcFE9mdOfIeF7eDU+7fb7YJ5vf+ALukp1Nu9JoFcsi21RF1mdCaiTKpEGD21vP+5Qz7/j8YCtik/XiEBdAqgzlPZlfpnoBv0rT1wxJSCgljleZiv6ae6zm+33/RxixeSEgPOPbOby8Pxp+Uwpn8mWZnjtNVVgFC5PRPcrbU0AAAA==", "frostspire": "data:image/webp;base64,UklGRlYBAABXRUJQVlA4IEoBAADwBgCdASocABwAPj0aikOiIaEYDAQAIAPEoAgAwQQwDcAb0AuDn5/i6kBFoNHAKCfxHfqfn2y5EZ7KppI3zOYAAP7//nbBjctWS7sw3ZjHRafzprRfoH/54kxnnDgtyJZv5of66k4nvEnBzku8h/yXP+djCZNDJVQTa3QGM7+O+mQH7GntO6Y8OA97JoK/8eMRCvqmYXAZusz+vuqVw/Njrx9Zw1KCzdzKQHRCuJ+swk/cCI9tJLuB4AU58+zQXVK1FkfaNyuz7UJp20kZffZMI11NrxE1e3V1Ev25+/Zhjz1P/r8RsLuPe0y5smUB9mQ9IDQKRilsp6js5BWBb70bdYEAunAYHyA+aXvShcMGnxykXT7VOVZASof1U69QsgVl32ErD5H77sxcxTtRKRUy5nFGmgoibUL5mtlDecOwKDUJ8T2MPkkAAAA=", "sakura": "data:image/webp;base64,UklGRtwBAABXRUJQVlA4INABAAAQCQCdASocABwAPjkWiUMiISEYBgAgA4S2AE6ZQj0/x3jU7VOA3jXPFaY6+b7oPt1zPUHh9zkZGr2zcALxSW2EU0Lyr6AgcAIOOGVlkIbXGQAA/v9JnIwnHn8KkIOQQlnaOO+c0PQ4V6+X12ZJn5s/T8wcAo8H1KkZm5NDAdYo9pSKwqFCKrUyzspkGM6SnrXNMJPpKbrRBPd7DH2L+XEtufUJvyLNcvMyjE+axzlHn/3sP2eLeWR8IIkVSJe4//SsxOw9H/OK48Vj+el//9C9bpxXI8HtdtVQZJVC3gWCIzsRVUDAk8/B858pk6klsr4kqp32HFcy3O6YRCQjSs+V51sK3ESO05zxnL/m+79b5Jzzpbik1Kg5FMO/bv1+zY9jBptoNPIDU6iH/IdOa3YxjxXLQ3k4+e/FWYo4ugTpYyf+ageGkdSsriLklpesbKnWmz5gDXhMhzj5c/O1AUDi3j88Cey3H3VXI2F1r9XSQ/wgO7Ve4incNLVbjkeq/7SyMcAq+u+3ctnPe6tRbHjvzwBe5mcdJiTxNyQi2QP43o2be9HW8N5oqKvk1S1HD+RYRcOryUQhU9iRdpArt+1zOn6UsKy1M99QZJSYLIAAAA==", "galaxite": "data:image/webp;base64,UklGRqABAABXRUJQVlA4IJQBAAAwBwCdASocABwAPj0YiUMiIaEYDAYAIAPEsgBWGXqR0OAR+6WAJPBquPcbV0hqZ3zx1hkNJxUujk/vWm7hom6r+WgA/v+USiWEHXCt8OOVKOHa/tnB4iUGY419rY0qePuLRsQ+qCX+LkP9bMB8NkCetOF6tvKXduivYXHIzkYpKOFYAwZyu9OQJ2M/1Qz49w6LAmj1kjJj4nHznRKpfvQ2mOr9XXasJ5a7bzPkQ1QfNQmhXP1mPgUp2iOYDm3uGao1RKqJ9N6AG4DxRugVhc3o04HBCYaIoL2Z7u39o6VuB/GyM1Og/7cpOrJnnEM82QahO69OKfCeSQm4DBuoCMHBBxf0J9x5YTmpfiDo/pDlmWAFfkB8q/LeOiMT3Ln0V79EG8K8LVKBTg2nV9ZqgT90EckacSKqDiSb5Wagt9yiiep38kBbIRJn8CBkuRDvOmAuX4DYdXat8FF7IkEI/xnBRtLFl0rSw3VykLiPku7FFTJtyKoL6LLtPbhdmmj/oXdywCHjQ3G+LiL8KoRJkXdPRETcAA==", "medallions": "data:image/webp;base64,UklGRiQBAABXRUJQVlA4IBgBAACQBgCdASocABwAPjkWiUMiISEYBgAgA4SyAFYZQj5T9mYlgcEbKWcN/Qi/csPscggGGKfSmG8h+1YvtGsAAP7/SsedLMPxPbnq0IIEz/2ZCdEC/I1D3tBZ76ojcJjUqL437QV0HjqGyOm8Ty+SoYSE0W9X1Aoz9yX9cdGj3bZ2YYxAVHDfVuDWkAGyFBxGtCfCqZbpyygnxQj0zVRIM95t4PBIftAPJTcbjz8bvXTwb3qqqhHVW46mU/zWLKRbahRNEvJ29/CE+7VC6joZptOJsWnjBkTq5bcDFDBZZord84y+WsEUI53b1dfOSG7HWZs9eghMazcaMLcIZy1jP2Kjy6NSRWffFtuFBTt8/FHv7pE0A2yHYQgA"};
+    const ORE_IMAGES = {"Arcane Crystal": "data:image/webp;base64,UklGRqIEAABXRUJQVlA4IJYEAACQFQCdASpAAEAAPjkWiUMiISEa+jcwIAOEoAtvscjfSY7U2hg5cLzbpreDy2+E/a/bVe4N+T4bdq//J8Bxy7+nf7rjT0ss0byl/VXsE/rIq9TnVHgUORfs10iJo+1XOX9O5q13VuOv4p0J8MzsIycxn9EmvGu8mo6uaWmOmwTDr8mDIUqhGv5704cjZSiWMxf6/9Z1EuiJ+WC4Rmwngkz1YY68NaOtNei4YZXL01pDHId6pbWAAP7/9oIp/SkpQJ6zwc//dM4rzl2XWBARcMRAveXl19pkfm94TKk5rt0mY0Fzd+K9g1OQBZ4Zz/4FXbkNOitWv8lYzLtTdvaP38HP7+MD6oBt0dXzof7t9CTT/kgqEkV/NYHYAZqExbNSIcWjf9SiCBJAVBo8L5lPXm6rNY73p/TX6/yP5jojCSWLa5yhmAyn/5RfifBquznKcNOsxb7vSftrv6CXDmtH/+EljzvkoPSVlYN12VR/xOYunude3Zecy5msYlI28IsU7kYUIgNQCfRCfNjem0nWV08NHsnEu3WCyraNPcuU8pw1INYhhwHw3RoWYolUv69+JwtKZoiFvtEP3CSWjJ+sR26IoAAXzQAGDbKjVqOtAyoQ4xJDMlD03S4m3W8ARvGneKvEIUR0l+567dSzzqtaCaMVAVUPAOAr35Sxneao6wQJUG0vcCVm8wRjP/GkWpD9u9D1PyJZxe/vwY9VpxTa5UAHDpyGr1PfvUx9CkIUkIE3Prp53QqwB7MJQ2ZCmGBMc9ZPyqAmm4rngZZf214HwXx0tYKIvqtic9PHvUwU8czDzs+0XeFHtzd4LR6RWF/MsLAQAHEtC2w7drhjGK3Km+kXC/XLgXtu7T9Hd1fzb6V8YF5ReVA+cQagHMr2tPvpsiSriYsbJJn2H2V9ftCKe08WjZdN7SX8e6sbFvpRQutloklVOcAIZx2/ClsQ04hzdb+UQhHfzVyk0mhSGQO50vzb/JohB2a5G/HhzjhfWt5YT0LXzuCRxAJ4puNKcb/stoL85XILwz8IetePnp528hG4lbPd61+/+TksGnrJXKpX1pkcUUMoNn9n1+dbu2ExAi6KDVLfTsDB4e/f8/CIMm5k47nq5OCkpT3dzLD2SINPux623tGlTsuQSLZl86dH12dMs5BLHzvw78LUV4z4m89DDzhInm+3e9ldCLFWosk1W5SP/mGq/+OQLv4vbwk0z1wMeQuM3pizgSjLxRnsxb/9zX5aVk7QKttYom9/MHYVI4N23jqyUMqwW+vyUy6joXS4JKvuW+L/hhyjsaJkoll4541N+fQ5b24m9i3FBsQ2PBCFhT/MZhgTolYU0CNtRi6iNX4mRvxtJER9+fVhw0AhZsHWfoCjH4u5yAvfJac86j65sspBev+KyB6rlD7JYtrrsdy0FYW9I1x9MtiHbZFg056IRfbwJMvwhP8so3yefwirYktC3/u+ht7f7OsY1NAbqU/Q8q3vVBzTFe0v4DNakbsb4+QOhMyUMm6m6vzlWyQIctRGjmlwxl+pVAvPi3qlttXuhGdB6Bue59edP57ovaKsAAAA", "Darkryte": "data:image/webp;base64,UklGRpgBAABXRUJQVlA4IIwBAAAQDACdASpAAEAAPj0aiUMiIaEYDAUAIAPEsoBjseMl4t1DuAGBpuabFNwb/abYePv3NYKYHh70hp5ez6r4vAmCH2KS1QR7Zy9pG2SdAarryoLkmLfB7L938pxnVoM+qn2yicNaHUxBoLwA/v7XChTpF5jPJFfHVtMF+lCDOT7fC6rEB7QVZPNBhVYTtmYzotctLzlqs2HqziseOsqCdIvw0fIln+V36N/pPgu2RFA5vGZpSkKHbGBt23R5TtR6fpUYVAXit0XaSeFoGtczrLISccAyFvYWmT29SQkj7+VqEsNqX8It829aIT/9qJbBpveHO4W+hLMAAW/BwZl/s4ybPdEqCyjHLK3vldlheXuwkkNx2nnkfqFh2rt59VnDiltI3j9qqPKFlX5X24qwFS1CERLeq6TlqLfPZ14kCX/97E9yTB5PAakCfc/6nRU9qHtE7K1jMaWkGQ/wsIkNVt7wBR0bgkUJmNL/u3Pqh1SwZbwxYFQLDOplNeoKFm1Sqp/Tqfvg7M0TrYgAAAA=", "Demonite": "data:image/webp;base64,UklGRuYCAABXRUJQVlA4INoCAABQEQCdASpAAEAAPjkYh0MiIYz+zwAQAcJZgC7M1DNT7H5mNX/w273mDhi7e6wVelz+zMDFKUsRcXPvbSBBuCS//VwYAMcoJ4yXf1x5Ph/l/LK39DyyE1x4zWEU4fC+knS7yhPDHK8hHthzl82lzAgByve2gIEzjdk5WVlmN4RzPAiI3d02n8jA+DhHoYi+/A1QLoAA/v6qiy1LyuB3H/Ul1J1vlOi0hnPzDv9pgXF1MrIUBrflXCDMxX0yPqZ/1G5arKlkWCZB2P0kVfPd/kPKUGcDRnv7KDhAAY2hsSWHSgP0AENAoXGukuivCcGb9VLfCz/S1Fl4kEYB7mHdnd2n6aYca3zmwbsn6Ad8S+5VEtk+YUMK7nAczKLfsn5PQHrDP+ObncYd1h9DWKb0J8VanNmuT7nmXMFpZjdYJTBjOGrBAJWI957Nptbr4EjU2buZSPHONQNPOodQ9H5/ML2bbN+ysDYLTt2X1wh+OWKzj0Yx/iKaSpYnvOX60KS2uGSDSzCQDGBjqyiBNQbd5BLLEARDM6FMPZy6vsKMdg88XUiDYtjrljZ6qM4fH0/czr15N9KDSsYwIhRDqNr/Ps7sPvHTlBJoe6Oes2GrRAAnYbTDfVKNjo0O4eqqp4i0sjFdhlCvXxY0MabCPoZMCrGlErHGQiOWhkyb1nyPqOKrggTbRFeUiCyvy/kxHiug2S5DzXXOFRsjyBfDqsKE169fP6O2oScbsp4L38CrhvYOrRawrnIXINQwNLUilZF5IJiBaBwEAwSQ3atqdi+iGw/IrODNfHqSZd5AiXI139WsWEayYdlthkzVvnx+rkiAucYsz3N/kZriPgnZ2fhYLdsiP0+boGT1ns1wP0DfpIZmrEauSjpN1Et7Q81rCzkjIxCO9hoMhcbpMFw9JGTcD58OSa7axsrO1anGioPX5vJoFPysDJcqPxWm3aNx6ndQu1ci31JSNow3oAAA", "Rainbow Crystal": "data:image/webp;base64,UklGRpACAABXRUJQVlA4IIQCAABwDgCdASpAAEAAPj0YiUMiIaEYDAb8IAPEoAsR9MCZFpPxwJ4KG3v8wGO70ecTElm8TfIq37T2C8+m1cd9y/MhFl4A/bNcvT7OHvugU+n+2F2SiHQFWqvopuHicKu2Dh6BKMd/VWBAKnQ8TNZh8ZFr4ZLj/lbXu9YPNOXwAP79xuMxBZsvpDO3f/r3NdAwcmUD03mWwXGvFp0l09XokUA9IpOHTOszQdC1nvITPno28159ksHjWkTyIDeenB8Z9dPZuQ2e1T/DfXc5nob2LKX2tdlMO8B/S0Mlf/K5CMS8fJIafCRwxHFHTsQzM6IJguDmWVO+ixFj6cg+V7l6fpeAEBXs7KbijYSm1a9c0UR8SU/kNjeFOWdH7Ikko1TkDva4kbxzMQqBj58V5xft9f7bUmh0z+gNuBGpz/i9YXR7lWYfwb3HY+Uz4cOBpO95BUMQVvV2zEUCLeEUGU9Ee/J4olHwQ7+UW1WMtAvJaoCwgMPvSsPO+Tjvy8SVhDdMQBN4JJEz5q/ZdRz9wyT3S97G3aRvS8wLKuqX9CeOZ4PF0e3RKEpWY2oENoEC10xcO+yI7xSQ2Lo0z/lKsY0ZtfzRBYgnNbUGyq26uYoy7DEbn0yssZKwGeo/Jt1B+DXiw/kkY28oadHUrTUVUN7Vp6RLy+Y/t3Y/ZAA2jqVAPqLvY3tT4O7yVgJIPbe//n/nwyYIE5U22cyBTc3qIkFuUv7ye2wMLFKmkgD8KYFMkHoPPSx1rxP6q3N7rSwYoggklAIOSevmn1ukR5Eq0LopNpIr2LgfhcIUnFYIx51J4FF3X0WEtiBiX4p8+YPUKZ4pTF2e6tioq0+eUz/nbZ1h3JPTrAAAAA==", "Magmaite": "data:image/webp;base64,UklGRiAEAABXRUJQVlA4IBQEAABQFQCdASpAAEAAPj0ajEOiIaGWCq00IAPEtCpgJUZwNkkmn4DzT6w/eMW/rD+pf83+hX0uPMP+x/Uw827qOvQg6XT9zPSSwRJq9hDxRtx1q6cag+KckF6iCtQ3peL1IIKLqbnHEa5yQMLb+GcuJCLmKjl6yALfyg9m4H7FrOqpwbDKGVVdgg17DCNp4tbI/yIFJWWuRFatuDFzvBzyd8Uypckg8SSCdW6lsasgdEIa7e/OQAD+/4H//Ne3/ybfgvkoYJVCHz52IOmjFW7FjAIAs37RWyTKDTQbtF5FUbUOhTvQQ7ZG6xx0n90/0qFtebOHh/6+cxHnmD5P40D6CjrLSXpd3Ao9uQPb32D4Go1Fc8hJg9rg4PgEvUEG6Hc3cxsDUpZV7VmS33weRCX+/a+fXCy76w6wQJWy6WogExrn4OqftE32DaSCXXKkpsvP/FmrWlc27/aLmT37GCvZfI7ypMURZ+q/bVszsxois87wZn5Xez1pz2NQCgaetbJSeOozf/VUKry3/BPpDv7Q6q4Tv7wmzLVaozWdgI49qy64FyHGU8tpURlWVPPg5TEWpAIyYRfjps4bJTpgxqxByN5SHRG/I0x55t8t/EMofF8ZSxyD5GkA8HYG2ngfc4Nhyw8kko960AYfw++yiOXT1R1KLK8X3E7Jr9lcBoEvnkJtYcd4WKvShan3sAnhmBveaqdies/OV6O14syne8qR856ifjDdzGS3EtUHOfroLBbpFSGqq6FcbcW2fR3VxS+/fi2/RgochmXLXF5/zGFgiRgro3zkJAdJJL6wmXSDmf4CxJhpStK9VB/wvlWUIko7A51lho7hQ347+emeRHC5Nxzq31Yu5QLLkGDA85WX2Nadsg/yHt7/9AD5GipswL+k+bBnON7WkZOYan/Ke/fq7NV2TjfEWlwSBXXOJfri4a1OxZ41IhucgLDsB+j4wWFaBdTiUlEBlhe5FQ5fZ1IXDoSMJh5BCuHh7y9QEG5YkL9nXVvxi/7XJmrxhWEFFEzYzo7Td4URMZziBcUW2fEWqpqCuUimhx7b3VdNt7LZwIARJYzX/o6eLfFSmaxdzd6p7Dlg2Ovb6McmN3r/HeYZWynwaQeVa3fcqX5QxfOaps5a3UNy2vwJOnWfYafhAfngo222c9jwtzYL1yXmkJs+le+NPdMY7TdU/4z9Y/9DpuUksTQmGhJ761EaatTus40AJKNtYBZ1YK0uIIyz3Lu91Sr6tRxIwRjzEQ7W0ZkOX1GcraW/mD62rNautssD6vTe66ZXvIhjNjBfdPjUwfBx5M+ILiu/QdR5wByjZMxCCdVrtE1qweKHE6KXg7gBHwgCes3z92HQcnCvZqmsgjWNgBexjclO23aZBP5JKA+KjZ7PZlu9yAA=", "Lightite": "data:image/webp;base64,UklGRtwCAABXRUJQVlA4INACAADQEACdASpAAEAAPj0ai0OiIaEVCzYsIAPEsSYAJtJuw0RQzouMEr55gOgjvNnoAeWd7Q5YFXAKHkxli406IPKw/xAWXEcvXosP0lQCke9nH59pikAqcXEPxvQZLFS3JDSdALq/tZsZ4iNiXG6xlbCMndUjQWwQXPOdwXPnkES0366tybZd2B15T+1pwGUMAAD+/4lgapy33Uc7NOa/XpyFYoap7i2+lfRDQRsKKT/9WDHX7jbOIyQfvLh3LIbgPRHHURaup3CVXBpEr9Z+S/EDWp4zb4qqMo6aub7CQgYgaQublVD69fkEKK9ql/irMoik2AFAeTiwJ1Yn4dLh/v7EKYHc9fx/qaQ8V2gYcR5jV1vGEhIxcCFQlmpAz/dVss1ukb+DppHAL7aEYRSzBny3VcXHUENHhJObzcqsx3GzmnQnGoQAXEquPeG5ZibUMzFyN/JCL8xVaj8hIYh/ebF0nXzzgC3TZiDgEI+wtEmB3PaaV09Ej0PqHcIH6ZmAe+jmdqJ9LL3c6vLbaLzF5BYrhU+RzKRBtfAdbWAv2QIOoPZgJFsOScibv6CidvoX0Lq+b9OIdt3/CC6nHKenC1M/WSs2QbWW5H5th1kXF85vZXYchqpnukobhJLgiV9/vGfonXa6UrGC5Kg8o/myWeNP0LqOFcbjsz+naDZfZvPojWE9xHD4bWebD4iAKqsMSrtS7S0hSxeM6rcKrV7f3sYxw8XusjsB1YDzxSD/5ZS/JfW0QvNVAnmbq0veCgwiS6WurjB2FMtLRlL+eBd7CNsle5qBwFOqc8rq5UQo76UUq1DTpVnEklEua6ZioNg+lkX3WZldPV2XLWqEEri9XH8o8mr89wVc2ZZSoh99hMYDqdL2RLMk56IJ9Kh426+9+D5Jinssmq56AD0Bn/Xq2cxLm7Nj7MB2mqPY7f+QucE19LYpxdB09P89IoqX5rEAAAA=", "Eye Ore": "data:image/webp;base64,UklGRl4DAABXRUJQVlA4IFIDAACwEQCdASpAAEAAPjUWiEMiISEb+q78IANEtABOmZe/ikgVT+s/g7l8TYcnek5t/bBP6Ycr63f/zhCEjU+V30T03G4C1uPnyN3tXXm4Zj67ZGzb1bY6VmpFiWbt8apZPq704m18BphByBX+vl9vdfApzNA7jeTxdLjjcfQE7vNT9jw4eloDibbKBOJh/j+hLKZUp2Ybm3AA/v/+GeND7C/7x0roig/21Ti6end/0DDZLzDetxMt2uk99PwKV6En6rPpJ3Ncye9uZktJct72Udocurtq2sStVjKmWZ5nVWYMa6+TYeelo2Z2fr8nbjMRZjh2RI1e0qD0XN+5KmKEJuJ1cx6sWNkj7Au5jdlbnS0cHkSsfV2LwNCPBYO5fCq+okdtXmX3n71Agjm8A8JZbjoYBaUgpqEHBxMuN2x02N28wG7duDCBf085vlPKUoHFRbSyXUVVR4Oni7P3+dSiwBPxiXV4wJ8Sx6e+7CTvia3kWVobFi/b/Ih5ur4DM9v13zFz/h3L98XNOH9C+B23iznAvi6Ch5vODe4XrGlsvAuwf4Dy3MHs1bfqf/xMXhLjUcO77bp2NHJ9DyFo2eSq9ZqES+yMtFTxfSWKB6EGqy+OuOCVD8HjDlQJAInHWv/l2LDxL+qxVMak/+W4e73bMo+KE3xoAlREY0iY8d6TyaT70yWFeIsWyn+MiQ28bNDEfetjNpZpzFMe/mLE/IZPHO2QfL0M/7u8DR7Ad67VWpxJ9uR1xws5C4pRJGPNKdDkuzo6Jg69gkf3ik3Fc+ZsroCR2hXSwq6phpTLFpYbEjb556Drq+H6ytzc5Joni2s/Yc7WqAPRcPYC+3EqB5rxUJxN5L9zCOJgIKUy40bEgxrt/xi7+ZjN0dS42LMPQym2ykr/IwT0VbWhRtv2L0ST5WsyA5CEVa6VeBe9EUUF9kSFEFumWhnw8DvOVQVa9ZCDe5ZMPW/dagx1FsGqbHEy4cjXSUcVcBZjfdHCWs88Z3GebnDQSjrvGjU0fjCjtwdXjgM/45IFlMuXKjpKNEIBjCUhM2oYvlNotV6pOoWiPKKUOEzS689l2gcdjm+D/oNwCo54Z1iWf+oG5oQO58KxxgTj08nzNqGjoaYvfKN1uIDvngAA", "Mythril": "data:image/webp;base64,UklGRuQDAABXRUJQVlA4INgDAACwEwCdASpAAEAAPjkWiUMiISEZ/AaoIAOEtgBUk44/++R/lHoqWZ+47+9O3nRjQ7cPzAfsz1S96A9DPpcLQ5My/nmr1aRSg0vqVlBmRDtqeJ52wxsb+OTU9iahRi5jeQanvgm68VkukW1b5EQ9r50JsSfUm7br7Z9qekSWPzI+mktQwEju/SBs4ZznJvttz9jy9v7QGN7dyCoVNvpCzrIzxzJxG/j0AP7/06Qho+YE8LsN4ip/LT/8mVBUbMsns9aXZe/J4MN+lgzbcenH3YlGZLs3P896J1KuUET8U7m1AHvItMgVIm3D3Ln6tumbz7eL9hGs/OIDt9V/I0v+Izk67f8T328ILeA8FID3dG5TCcbmIJwZDct+yL5gug74IhaZxNR96N++70uJSghbuBVmg/9DudJFfaRjJ0WOmmtKQdHh5D/uls5IA/M7i0Yl/uDF9cKsT4LXoXqu31pL9oKNJKH15u9JHTbK7/bR5Q+EzGACS2nkVXJOrWbj6nYvGv3YFw2EnbTZQHhciD67WD3hd/3GeeovwsVuvG2OufSX+VD/DWd6tbAajvcY0mYYiWKdCWPy3jljuw1oZXdNfndeWmTdUdZHxp/pxIe9C3GMDVGNktaznVJAonPkKnOIa9MKYPQPjpuAR0gf7sYYhUV52CHi6JSaEiftt1K2LOnOqRC1O47kC7oTyAy/Ykby13Hc5jZ8isrklFCTWhPwZUuYZ18xJqdWz8d5GeQypoPIB55ECCyTUrl2RSREUz7tz/plaJE0LXG/Tj6XFA2FyiYs+1xfRIEgmqGhkRwEUEE0x8BycgVtG7Hw2iPPo6Wu5374KhDSgtENsQCyMeoRl2qRx7Xogt+ZUBGL67O7bpN8woBFczvcOU/tRjGUuAuE8+MBo0rS8bE+fJTvsd5+AxoLZsS/oTM+DCwqz1ML8LaQ2lq8qe9fnWtINbpkKAHIbZkBFoULmg6PJKWeysla5d3mJhHOW4DE2DbaXzJo39sbr+XfPjF8UjF/79IzSxRwfddz7yNm/oYq2wm6fpD3wBbqQ22edhtO4NN7OOId5KdZ5CL7rXXKxEHJixhXml+LuDnMIpzDokptuPxmf513r/zgwhqovwPSvhM/nFIx/Zbo6mVnWgnRaDbwhbrfoKThwficPIMKnxQu92+3oX+e/H0bd7kzxNBfrRwa3efdGDGmSf33+6RLYInlW70HWinthCEjMVG6kOXNRlvuiS09ZNxJfedRq0fE7HxL0NHP+zpnZecEm8IGJPpi1VAJRwR2F3IyR9QBT5oYiDoM+ur66CUYZv4xSH3EAAA=", "Blue Crystal": "data:image/webp;base64,UklGRgQDAABXRUJQVlA4IPgCAACQEACdASpAAEAAPj0YiUMiIaEZ+mysIAPEsgBYj+YkIJU9BRInwA7ucAx5F9BPlJo+hmrg4vCN6p+bdMCzGpBCH0YMQeCP1v4pf+KZMVpitXg1bY2GsgUIAm+oAfBfPaR/nLInIaXOTH5U9KBryE+dfmOV397KTwobHIfwHfm6svNLeEkEnSgHHj61CsAA/v/magnrXePHUEvqFYGW/BBhzYmnxP7/1yfDFPfDact9lvgeIh/GVvyLW5bvT92YnwTU+kT7mFCpxoRj9KPECDAdXZeH9T7PjejIIPF4N//NcEqTDePXo/MTPs01akvIE5+uhQhCs9geJcPIr8/ZmHHVP6qy7dfRefx3mHyLwIZssVN6bAYYhrN8ZfFI83419Gdt469/OmRj1wk6UbbqbFWN+2mlf2Ce8yAy/O7pjd5rEKWAwvw0o1AV6nOA+6awbt3bPRc9VlyW2dnqho05jxUdCFhkzjbCCofCKdg4+EyZ9F38/1BSJu+UKfSaDY8R22sH/rg2wkC5J98xlmx3sfRLQZMp1FO3H8bU13jHKjWS479Kl7q/0367euPTm/gSmLI7D+GZHr3Hc71pc11WGPPK/TLUUxxKDGK3V+KEsHzQrXaensNgcb24KV2yU5xwBtRUdSRdipCjBIgW0Jg3RvRCbmxFS6mcT4DIXkOKNBZsTeIJTxs0PMtfm68MLfMB3jMSnqhuf/cf4YBjMTTTJJn/nSPSTUrWNwYsV2uLEc+uNaFhhn3dWblwQ+FyyWLWrBjko6YliO7Dabm++vfZ+7vn/guD2bI2Qwd8U32Jut7frJU7wny6ndDX4sf+3GxRFJqAe/Qu+4RSEghKnl8DYBeCOGcZewOyrAiDm3sfWuAgiZl7Nqhl4GlhDJ/BhLhpO7gv/+osfGwFSYbDzeqnEoOfvfQ/JJ2JK/lKFPC26bBRE7JfiFEWu6HESCr58RZ3ZWkayMcE3YW84sbFMYFnke/guYiflb/5Ibym8bvm/Jop2/DjZI2N1gAA", "Crimson Crystal": "data:image/webp;base64,UklGRvgCAABXRUJQVlA4IOwCAABwEQCdASpAAEAAPj0aiUMiIaEYDP0AIAPEsgBXJ4mG3+H5IDprwZzHp+OxALR5gOgZvQG83g6Ql4c1OWThLzcF+4hKJ98+7KRtu9YgGxK2dwG+IPbQdeuNsbA/od801zl9RxpZWR8oSBnXCbJWe54wLRvEnYqiRQR2hF5UE1h8ZZMLD39VuxtqxzqImXv9848UE50AAP7/4DDonkVsDQ+7jbeClBEm2Qbua/VEOJcabOe3UduNNZSdX6YZiZ9Qy3nAdw2btB3gt/qmEdlcEpVkwi+KlIKIIe8Xv/3jR3r9fHN5f+PWx2UBXnr3LBK31NI5WJcXOV0lx58Seq6zX9QSMqy8ixZ3DyZWQYB+m90n+Eu/S3Siu8v3DXRAMQJeKO6OzSaJBdrrp626siNHb07X/Zar+V4AedVfAsC6q0Fz061tBNlaNBI8xI77kTJT+2/q4wIjilYJ4+fuo5WBX+dMwcWvFIwPoB6GK60te+FH8qv8Ul74SZ/DYzKjMpOPR9YYp/xeKKyTbroh4CixcJtXhMDy9xLKegxJ4rUWk53YC0IqdC998ocZgHfDNUhMZSkYU9ATOwH878i9j4jCrY2bmVoVRByauC2Vg0XSJdBTYCDL9vdvOAEx57DgcWzn/v+0t5oDcVVcFGnPQguJwkEaNfmdVJFm80mgHKFqBDq4WAYeVNOjgHwaffbRTskGvTIWPVIyNASkgLz/DNfQWMfhUFmdEGFMlPyO6Cp5tpgcPauQFkcnwm0nzT8KdHuDc+uFp+CB5mTAO2RAvXUqAnhjDfIDA6f+8961KnGA3jNlAmqLSIN02Pv4lU71EMhYJJf210BnfcoWRFXB04wJ4LVktCeZU6W94H30GBlKg592jAqZ7JooQxXGfz0cDEPHG1zsmPS3+lNBzsn0CxBZfB9HblDh7kVtC+9g2mzzUfwf/6tc4oh0G9iPvjWTStpVFP/veBnUZebuxi18kacM9etwFeSKOGm0Umqh4AAA", "Green Crystal": "data:image/webp;base64,UklGRuACAABXRUJQVlA4INQCAACwEACdASpAAEAAPj0aikOiIaEXCk3EIAPEsgBYj9DDQK9ckx3zgORA37XmN8pn1S7yh6G/lme0SDnkvDmpwHq7MkRbVgLVSSdOZMKwONI6FZNCieOfWmb6ydoPsmlV/J83+v3fTsG8PRxo+oTbQGmJ09bAO5CICf0jlVuSefrYLc+ICT3jTczHpzQ8ehAAAP7/y1vOl0HjOgImBCCyRlQ1rxgnbQ9jsDB8OfqFOrGAcipuHYeAaQ0l+uVIbXOf16MMpNrVtYshMwCzOhD7HUNxTrH1vjPsftQIfZZtSBGZQe9C0dz1o56fE3Px4+sQYQ0cCNA+1/QWb8PqVJOmwYNbZ6jJfDJNS85ZbQHGSqaWenjM4uOIsjlCv+ns1TArdxwrOX0Ocbf8N8r3/8OJjMy42j/XoX3zi4iDGn+HwOytp6Bjkd0bYjSsVOUid/81O2W3goaWl0oMYEuDqhTESGvhRDro/znNWwEk2ck+ojDy+mj5mKMnsaYH8YYg2Wx+sGG2P3arEs4GP534amDY/TbHItE72I2gbjBnvuYeHwLivunNxnEiWAyjSbI7bv1s9IEbbXXWi1qbliPP8DFyyOGcmRiL1qj4pCgUr/3U0TYfVs37KRD320F7OS8ZGU6DdQeJfAwitc50eoGg/aIqO7WtBrwF2ncpH4oZUcsyhzjBTtzFQ/USZio2+SY3nC9bhmSqdWgKfREP7W7qnezhzKA0BBdQ+LG75/mt/ibju6brGiYCKGdnNLRzFFtAvQog+3EJiWSxKr0Jmg+0YpaDKS7H0nQaWcmKelSu8BXNQRnQvGcPjARZLVnYONkGqI/N3g6cwb8mhJtETSPG2iQ6qpnWAvioisAGzgNach4kF+GTFpnSzfa5k5H0y+57S/jxyMBJbuv48eWnF0CHRfiyUk2xT7eEmZCxdR0S9ftbI6z/4pdEXaR160svbn2utBSaLUMcQAAA", "Magenta Crystal": "data:image/webp;base64,UklGRn4CAABXRUJQVlA4IHICAAAQDwCdASpAAEAAPj0aikOiIaEXC21UIAPEpg60y2kqYYvkZaVkfSAvGP7YWr8DZwA/0QmlTS8t2blqvfyL/rNLnKW18MxAmcribKvaPV6/g+iZUqFG/wVKwqpmDICx3lW9Deih1eb7mDz1WBlKM2cFFofWG97insayXe1DxLAI5JgA/v/DNaXl10gN5Fh62GLtjMSo+Qo1zmCeMm/4zq1ES6R9Bk9kOprgGs59DZjvFsPz6sfGYFxNVmQF4vBZbGn4JIm3MBNNZBTOaviMl4ftR5Wt6rEidQdMVQnpLPWW8V5JO1FtaD/ngf68qRjwnoFqV/1p8ganD/W3YyleoIAYzw6Za1NGcHiUsthwxi54vjiQrjZidAN0xnsNeUtcAIOS7E6mJaGf64UNuJkG9/N3ykhOqDPTSTSPNu2p+lJkXh7HMroOG7wpGvRM1kYfqtZeI2a3JM62fsWckKtE1lN/eI5bixJFDOYRVjP8BOGGiioPaRNYN3K+nbTOjw4gfphSg7cfGBbsyy1DzdTiwHrom0TkS90nz/rmTrtEEDDapwIUvzQqXd7xDqbgP5vrvX/nL+tsPboYJQQA1+VlCm05Iq/k+e1DHh64m6j1qBbjnzv+v5KNwlcLkKpq5QKrXVhYeT+s0Il/MhNtthtoZr/N6mMOS2L11yX9jsnhw7RXuhcQuNrDz9BOqL0MCf16Sj6B35MsOwLlZBuirP9R3dU/zbJXzf++fLK/xn9z4R6fDKxuaE4zPjDgEoLm/8RRqN8yF4GMmTPSsb1+eLoBj49OpoytuCwvbOfqZWB8MfEyKAXEh0myIVDO4X4h45FKuQAAAA==", "Orange Crystal": "data:image/webp;base64,UklGRv4CAABXRUJQVlA4IPICAACwEgCdASpAAEAAPjkYiUMiIaEY/VZIIAOEtQBZ2cc+O+k81mqf2T4VczQ5X+VXtReKf0uvMX0OfQA/pvUpb0j+sX7YhJa1At1+7YdurFOe21NCWpYIiY/2JCb2Q7W/VBCoRG0kobxgPnkM8tG0h/56iLoT8Vk82zYCeaUM80gOYu3b3pKcQzNEdollgKGLpmobCovAnlSN68OdLwMfsAD+/+Zp7suOEkQn2+qtklRTZNGIXRFr76K4TTqmdD4vp3pFpcOq8k7pvoMyXvmtJQzF5EvP9Klno9Ur/+zNfGi0TTwXj7DYfASgz9534J8ZRTvT+LAxm3muKxBZ7oUNhbt2tr8t5Z48CK9Xg+Mn73OsccD83ErpJT3BXGTYAYyS06+H/4MyVmAeo32xyxcQ5wcdXobGiFWNGpx7lPjKqbmYInxujR/Bm8Cev0blNcCgMn8+C50/QbEqRLfhlWWVNAoY8pconZywNx2uDDduWZbrko0RhtPG/Danpb4ZHPzJm/V88OF6yg/SDP302TjJ+08psbkYBh1djlf96Qw2NWE+huiQRWc816NkJM6AbD0yIT3M04YpW4xP4RBVRimihvDycVlvP18Bveh3CCQXGsjpmWvx0zTtA7a7f2qQW9u5MjbGrDEkJVbUWNvmnwPbAdV5sA+cO4goMByjkxvlRYnozTu2xGcXqvvDxtrz38Je31aFWLpg9EnX9AkZDME5RGMmwqJrLX/NyDQUUij5fYayBYK4Vulj2V1tKvwiRjRzo8MOIuOW1xtsIyF9Gv+P+5jlsn/lwWC4V9/tgZirNPs5VUMsk85n6EmURLietg5pjbi5/jQ49yjHd4pizrVtVrtLUxNZ9X8I2gnDUW7ERj+xK3SvNChTSFQrFsr2ilJ8AlCbYHIRrHr76KsJHyZ0cEX92mHpYJAFhlYBEsS8YGIe+A5PpcgajtpQfzpF7fI6qExX51N2qa8u+FRHqATwGw+tasoMuJ2RjRa9xZ2yWRrFwIAA", "Gargantuan": "data:image/webp;base64,UklGRmgDAABXRUJQVlA4IFwDAAAQEwCdASpAAEAAPj0YiUMiIaEZ/AQAIAPEtDEkrBoz0G3xvms1/+2/eTmBDzZs3aa8TH+09Q7zI/sX+qvCAfsV1uHoAeWr7MX7jf471iqY19ux+c4G3NwaCaF5Zy2puH4K5CPZcc3rrwKBQz+yxjyU/nVeb0CheRtwVoA3tMiR0U5ruCwxGh/2Ueo2VVzwAsYQWESyLmu9Nvg5aVTA8DreYAD+/zqEV7ls1mX/ZB1Ki1gw4aht6u3E2e2OYE0f+6ukMefsek/mPwuetu9XE886ScLJ2XkaGp7q7p103KZXwXrAtH/gUxLxBf/sdv0V1aRlRO9QjUfHtAXtav+UjXD1mu+b2MASWR88+CsaFQuUQAwwNwEjtEPJ0Zi3P0mFMtQ5DrWndl6y8zpdlnjYR2Y+fG3F25o6HObzyVfsrjdMse36eIMEwlo0aYE/mLoG3ffbTmOp8/vbGNNivOrRJypPqtflzCM0UPRAME6NLMulxmekBCRtqgGsfxG+z2WiyCZV03ns+GRC3Ji9OYYuKCaA8SPeeB02s1zuWM77QUcd3Aj4qYXa2wH8BOO26ZL7nkWz34LUB7k36D+5LJxM/K/BAGeOzV1ZpZmr0sZVZrgke/QnSI36jNrnwysyOOmH4918oHPJqVNI85i3W+eSTBmyYEs1Sx9P777MSRgOuD2L7bR3Qdb31qhX6TZ+LOnm75Se5Kc2gYzXi51eDI0GTfvQznewNA+GzrhPxELblG0TkfLP/wS6qK6/VCcdvNPvg7l+X0GbWVkPj3KZezukmAIIPi/iQU1t3T8yvyVBQhWdiYjuUs+sHUXhtNnYaMkpG8Oh/Mek4bO9/V4ls9IY3tjIYM4NF/QnSut0wvFORGAbo+CT/qr9xYxoY8imxuofQMMsW2Hdqz0Oetr54PKAOMXg3G+ZBnukikRZFpO1fGkjqz44TmouCJwyqIBOoAGp+jkRcslfUSv+iCvL8ZQzMeww6x81Vkb2KxEcm0X8Db9GyLw7K2H4vSTCbrJTGiIjsR+BjAo//x0mSyfsJ7eGCLBmwiGMaIKGh8LLl66okBUEn1AlCW+PGsjVnAOgSF8R76LX1XIYejEFmNv0Yb6isxg4wmrAkPNL0p9ygkHqnqS/OKLHpocKYYbuCtgAAA==", "Heavenite": "data:image/webp;base64,UklGRvQDAABXRUJQVlA4IOgDAAAwEwCdASpAAEAAPj0YiUMiIaEYDP2AIAPEsTRJpPWLcfRYXmSOG+ZGl8SXqEeYz9kPXd03SNq9FV7clGklf578jvWbwF2rt61hNpTZovlzbwg9nsuVI3GhJye6I/pKUUWn/Z6HaEBgITXsEDX8CSHOIZoigWrJ/Rl4IrwOku9TwT4COgKUk+LBNQ9l/R6ziqe2yPrTAmYQsg6tCHLukgX1OmAA/v98JW7hhJ+JGADtEQmcSzJmOVZCoymeoA7Tmg/b1d7iqXNdbuIzf4NqjN0UNIyswattQjPjCv0JcQ5CgrOQi45f8FhBe3ig8HQAWAf3T/JNq5Orr/ffVyLHBV1Tu852dOTrceomj314qGwxfZIioqgH7e0rRHEHPYh2oJPk2gN5rHdOeDftcbqHOr+L2aDYmJJwKFtlStQSN1z/LW49k1Bn5gq8owUGrSmWpx1tzAtXOf9Zdw8mTS+kkBZqqhC03w2fbCfQliTsOPZ2bes0tIV/l5OJb3hdwamZWtJ64mgINycMf+hmqhhu8HNncKC/s8ZZf5FvQ1J9r9JFHIinyy4wPNnkxy3X+r080OCMf2ipCmd4GzieZG5ZrAke/OSvHPV+roiZYDfYu7+ZyatTxcb/fXVD0NAoZvmxO6ShvWTHMR/R4ckQ9ih1WAve/3LynLxBzwhCeUHQIMEh/gDVBl9lYfxGBVFp9lJSIqAJazmiXcgIzE5I3/BMBXx9hoFd5bXGDoRvZoe/D1QxdUC8Yqa3yFM1JM170kTMgSKySJPN2TGn7k5jy03RWJV/0odbD+a6oBoy6/Wanrf/htroyRfN5wo2uc74RAz12Nz+WxYEyf7L0qQZp/0XEzUBVK0O/pzlOS2esSef0+Zbfi8pexnbSAaF4BOFBmq/FpyjTN5DVITEu1n/cLvq/XhXy02w6UbNRd3cihDee2bOypnE6MdSLD3tZIaA2r744bMCTLf5GMkoUX+HCsv4OSLJG2q8Q4vs/0CV0lxr/Xgfmk8JPqlFe6/Ls0qxvyNigxjqQ7Gk9+Ff5nHl+XZZ7b5dbBcGD0jyJpdkciBCEyhHRYL4go07NgqEP/eHYgLB88jkCiCq+OM4UBfsfVpga1HALr/3ixZ3FgMvTHLO0pBDTncaSZLyx/f1+NG56//l04hev3GtCB4arBB25NmGIBYOAKUgiPbEvpx1+RztJe4Io309mhs9ozI4CCCeq7JDzX2V381cH38u+HboLwoVQcpYhgZVMcHGAI8mOwnGThfNxiMMBOEPRLMmk1Gnn06dmfAkMhP/x/KlTsCmpQATyR9vM0wlNiE8+EnTERnZ/tPSM3D3gchQAAAA", "Stolen Heart": "data:image/webp;base64,UklGRooDAABXRUJQVlA4IH4DAABQFACdASpAAEAAPjkWiUMiISEb+gYAIAOEtgBOmcTce978zas/2b8D/i10lSBO0b9j9sHaM8TLpkeY/9nv0g95noQOoz9ADy3faL/aj0gKZ/NCWnG0OfaI9FGeQDmKAnBv9AAw0n3oaEVitA23g/BPexZF5Xju0Hj8+EzDr/wvmtfwfjc3mIuhYw2Ua+vCAMCTV+pJrXBx+xbm7sU2C/SSCCPfsZcS0CFQZEAA/v+nIdqCPsC9fs9lJqJ7zJRs3XGft66r/ZUB5XAMknrm/2g3cEN0Pevypeu0KUU6/9XO//P4bOfrhqZ8k/GngK9xzLmUzwzPZz+5Yk239OxGDWJd8MP1wXwQEJ+pJchao3yAhnG2YRlFHRpSSDtHEoqW3TvTvG5aceYF4/D+5NndX971BTH4mlsu5f7TX7l8ASVav/APwdWILtSYtkySrRgSfqzXUttnn8gV/u+XL1/0ZtJqHyjc2epFAyyeiTtNUUgIWmpjz5sSUCMjjsEIiJZ89sucENxpF7MQQ7xrHjKcvjMFpvbG7nV8kYzoQ7Hu6+m5f5/ResQnEt7Z9vxYN+N3qZ7pRybVuldXhiiBub5KdAcKEOMti0x06tQoLLKVoFIbm8bePbafPj3RylyvYK9tDjlFsi80VPm6L+N/OkqXVrw/VFz2e0xFKOuHhYlA2L0MtcGkWQ7xVZbPV6D46cFmboOJ2ngKo5oPyvjWyHFtnd6dFn7vh4NMnnSKZIQmLLZVlUG9qcXCPHk8efh12bcxkAZOMisLQQ4a81HGwfa9BrnFS9CLW5njinHPVZH7pafxdGlH/HqmAqmTG8jnizSYjGXrFIir8vTOYjiToJqyfbjdyoh49gw3MFdxKdIHeO1d8Jd1axfCMhgbHtRrxEAfMweEMdiThrH1kklArWpLAOkcxBeFLorENGRgQsKaqOtsz/iH1wRH9zF0xPn/hOQkXx4AbEDbBPYseGZXotyQHmoA0RzopuSeln8AyEHFB04K8gYO+GgC/MlUMqI7dLnojxsZ4+aeno17VSA2I3AXn62NnP4wj9xgJkv8mUf1GpY/oHaXK6PmcEGGhkYvfzChX+hxfsAAzGPgJjU3K6A8aP6R/yzLJVoykrxNGB1b07y9C86EEJD1UNpAV3i8byQxydfN+fVwz1ZtB/r7iV7CAiSTErMGlBlrIGXEdpE7AAA=", "Heart Of The Island": "data:image/webp;base64,UklGRhoEAABXRUJQVlA4IA4EAACwFACdASpAAEAAPj0aiUMiIaEXC26oIAPEtQBajcKGG2q/iB1YPMMTd4Ryxzy9ur5j/Nz6KrqYN6Ds6RpjqALRql4EZlIUXFvzml1LP5DVv1p9xEVAFX4zmYDrqyQAVKZ1halH8hlGqsRrfA/sbpsskfm2yWoxHphu3yge6IvlquNkdLs6yROx9oQjkFZJw/2lqqK6hW2vvbvSLs4H6m1paaRsLTaqfodXDHmMtAAA/v+dy+FGgSBM69G0ZNqo2Q1CZRkHHgZGZsdYSm1RXh/Ymd34+pYelcLrF+zabT6w0j/m/X8bjWD/EFSTm2/ve/DdpxQ0Ia5WN45ANIdfg4rbGd/ymn81umh3A9rQiLuiRvszCK1wzRoUOvGufIWJfuv8n2ujpjNyG2+USo1mbDZZnENfIDfYQjs5uxHqh9ituTni4QFABF8JIuaCFb66sE6/ubbvbCmJVHJqJjLcLNKNPyIGwRf+p3zEzEBoo2b9y5eW/dP68+sZCrHsQJtCfZz6auGIfBRRktimgc7ZwtdOCvH/YL3tFGGr2AGNAX1oUcQ582awGEdFAuS5zg6/0Mf+Qh36AOgWTCc4+znI0mr+JmKTC15KhlESaw/bttKDVcHT1b7ZtXurHO/n9790AF8YgUMH1ZwLSGhdNQQrFOzYh3F2LTrVF2CD0PCUEWDWJ/MRIU3F4K2DljesSOHaQpYqdCEXW+ikInSLk5OzylA2ZNYA527VprNwfTultH8QJiKpwbDqW2GOEUNY+JU3pWwhUy1ryBGSqcMSonQBKATlYfekeY6sVT1y9duq460AtgF06OIkFmUDKG27jYN85tiGxho3tBlTJZOxR8cXFzPxuatVZ1AyEqEoDh7zVlBPuFf6AdPiV5IwsaGOTjltLf7QfpE7aYOFlc1A6TjycMykVRVQ+X5P5FAN1RxhxHrBar7rl7n+//fFl/NIQwjB97BOB84T3zSzMMJZjHd0poO6hNTprJ+CKDYPIRqhe3RHrdx2pW8z9uyFNW4jBM6bP3jtSoUmCU7zQMa4YhLhQlzyGK/XHEdGRpeGJPVZEE4UwXIQSX91C4JjwF2fjnUbReLIO4LOA7QdjLdSj3l8i/vJGGCGi6Rj07ucRs7HpYMfKlOXlyHxDuU3jBg2HymbpnRwON/1nK/rshpRJv/wayze+7tc4r8JNv4We4tZkE7bhhNLOhdkN7NV05ked0SR2U1kf/Vz0V3vvsRdzH/GuxnbxJBE6pPF4s8e3D/R84fS/ol8XM8Hu4T/eicLJY1YjgSWeKzSvfjSpaTkBjteEWMA/5jvmLgS7qRp5z4LnHt8OjWtS6NmqxZmFO4OYMqO6WsSRX1OGXRrJCZlhPGR641IZFRPI5lnJ8zz9ThAAAA=", "Suryafal": "data:image/webp;base64,UklGRmgEAABXRUJQVlA4IFwEAABwFQCdASpAAEAAPj0ai0OiIaEWCq4AIAPEthOACeGS+OQ7z5oFTfqX3r/IbmkSv9i36r7jO1ntpv2V9RXQ39A/9T+uA9B7yzvaD/bT0a8DM36/gPCHyUe7pS85vivmpnYzSEOl4F0zihgcFxBfAmhxlfYST6gEAecqCfDn1ogprzUJyaWIX5jhcysWjicrhPsfq/vpxMn1TUH6J4uOCg3JoS0ClslC55ArGO/rLVi9e9uh2vgA/v8xmHffl91W1KPgy51igfR/fg3yrN+4mstWErDfDJJpv2Ufj7JjfJwb/cOJTtUM/Nt/CR/MP6QXw7YaV/ZKn84Na36ZOcD/jC/mj2NquiNQdgk3vuIaCL6SAd4vXzsMon1toZBqotYiEV5HuH6L+pGO+cQIOtDABRQE/5948X3f8263a7JbUP4T4PC+Mcf8e/zGamKRNUfKO5LG9/800ST08S0SbxL/0oP5vt9Gfr9vKqUVy+tBDbG6ZW+HKZTiZzrnxhqOwXl+E+WJEMfyJ3wxwPLXX1viR3mq1/o8+C8lglnz8Mfv8hf2HhRz8Sim+RhA2qBqrK6oMsd3/NHd8bV2xBY/jueHAeTe6WaBE3pj5orp+c5Y7h3LPnCemz5sCJ6/6cNKZuBUCUx6mlXzrXMu5ojDwukM+JDXfxA789HW/FvjoQBgznBuDmbgiEoq8W7X37u6EG/JFUmQMZeY7L9oOp5zGSzao0kFETDSKD20mjynX4oG9pH/9gBnL86RX6vS2CR93OIlO6haKJwpA2DGZoW9ZIrxun7H8ip1oyHI1THs5Q7ZYmyMSu4OCsUeuggD6G2C8z9ArFt0Q5duid+HXyIYfx8J38OqZ0emBV0SliSZGxfa1KN0VYVammFg8DES8/3ELB2FUCJMGCAiJH7nRtDqsxsNPGRnK77HA+xV9j9TFqrnb9S/JlBcSuO+raLIG5RZ94D5TmQ0V52Dmhv2Ehs9pFrDQoToBGKCPISm3CPRX3MLgpAOuBFucBSd9VGNgNmu5VQr6YHAwPz7vz5QP6U8Nm8CopdISiceKTYWI0XijwgeM4p/grnQH0M9n7lVYBgdw8G+y/v4KJ1fmJgQ1QJfp9+h1wGZYNElZ8+wtjhClFf2j1Mh+I6KShY9Epr21/gzH+RaowClJL1g/+DBSycb8goNBJOQa+C0UJs41wI+Ra/IH+z47yIBtkw7fjvDjEGvw8g7IIOEwHuJYKFlrYo46HxIFPPp23hf3iUlx6GfI+2ZxJJi6UWm518rKSw57aUwI3c2stnp1CqQYZkDwIVZXF2r9bi/nax4GNDlB5PXo6T9I25CRr/PJgflT3v6Olbx/1IGt1yPTm1TJ/19pr9CDkCX98sralDmYcK/4OSZgKqmh8Z8/XZg9m7rEB5LB8GWY101FWdCu3sqWJYR3v3pBv04usNrcEHA3YytUKmU0VrfA4YXvqouqAqvPGDThrcVMHNLqLBgFJwScxoeABpAAAA=", "Duranite": "data:image/webp;base64,UklGRmoGAABXRUJQVlA4IF4GAAAQHgCdASpAAEAAPj0YiUMiIaEYDf4AIAPEtgBOnKCpDwh/OeZjV/9DsexWe2ed15gHPI8wH7TdRn0AP9L1IXoKeW/7L392/6X7R+0NgQzTHS77f+X/JT5o/2HoF/I/tz99/Mb8o+gn4M5MP8lwmYAPqb3r2qh3h80b/a+rPfCQwPU5/4/7h6e/qj/u+qz/zV0Kk1lb6NM6PMbqLLFyGV6q5sqUQGs0NvF/KXqoR0X9rVQzQSXGJ111v/mibK+Ki9lPWJlCcyBCUk6qeIXlaGV17f1HIohpwr8mM34MgJHm4VJ2gGnGPiw0ntZSG266GOplTR4rsWTUMYAA/v/NlqH60XmehAAVzWykIt4p5FOvNBy7wZhXKlI+kOwj//FIR2H4lYVAJOH3A3KpmN3ZAXyWwci7osVWFKZPiL6x1AlauUzd3f8uiX1CGW8Pv7Jwv27Ub/y7IjV21/U7ONAPNN3nKbR29QHbXnHC/n0s//6zj2sQKOPxSEAkdV8wPrswEpPBkTkSb4OdZP8c++HgLnp0dJrRuQ4qwMDW6yD/jSd2VjmRbyWowrOikKr2FIjUW+TYRroTQsY2m4eOrcXaYrvNg3W/UsqO53Lw92bQEWk+7umR3iXXs8wRlnig1qL3FilF0LS5kTG2dmIjycgNscLt6THUHq6yVCCgnFzf7xsMUkn9/9R2QbWgSqvxw/+fCi0ulz5wPnMo+PIm/i3HF9r/o4dgb+0rgECUAP+tB2koRaTKqhZK1tvxUmWUzTMe2txaJarTj1Z5IBnKWOXJVkEic1ws/10BrI0csumzeQRSYjLGER+klP+EqmSicQNIv6BmzdgpzRo26Wl0yXLXWmovUjFKEMnexZ3BhBDETum1POcK/egtk9hfvo6kb60PvpdP1Uts6cRUNRXrdxp6v/aSIiVhI5q/jvt1PS61wP+DqQDlRqhqSnemWe0wIguYEcSEOBpE3iaslhliyPBQkyM/5Xw3cB2CYb+1/OO3sMgtpO05qDzLjOdZEDM15qpJ3ZAU9pXZAUCIP9dy6zKfzIox/KrxaZwrgyQL4C/rwXnCf3FQQwnyAWJqvmyuJbtY4wOw1FYEQCbRSeYsg1fW3L71eUJjr/UqtiNF/EmYSQ+XS2BWQrhV/bG5kOb7mMkJoZqYZ+/CGyx00BDZfZro9z+umQi5r91cPT0EeE+SfhIAd8/0Mdt7pqSwEMU5DOU5pbGbHo0Hg78/r88Z4AizWr5suX+IdX+MIvMRmUxU2Z/uWZr7OGL+plsopnf7OdJQ1AAHTEd5W5+yEMfACbDprn7vRH7cgilGN5cp2o3w8Hb7hUv/xsQl9PTztYEGK7ui1O86VQv8AdzmHyh/S/KDavT1HghjrF/iNvTYMIPfY1DDVCjoEWmRtKy7F0EK4hkaOVQ8Dw92WFX+JAfhdpRwcHJ126g2ikk1z328ADPYUi8UGnepd66x/X91gz7sQ/OJ6gt4PMBCcz2U1tD68Ki/W7BelitRJkyYoxtzpumkmN/Ws1WtNTkwP9EuyVeX9uL5tDrV1B5B6Ljhvwui7lq4hy3GsrEpOr6lgaq7Wk614cCfZ1dcdUBavmlz+wXbHx59mMcwmFL7YE3mPSx3f1m8vorC0PzPkEpqrJhfQkRk57JkG/D2SrmDAik6ME9pK+EVfJ5udG9KsfMM2k9lNqEujlL2l8XtNv785WXqPcmyrz24oSYXyfizqy0Ae/hCV+BwJJBH1S2Rg4zGKnXFGpnJEenV5rDrkyZqle+coIP6KmJzXczkwTxc7t69iGNuII449H+wnc7+RhYFY3z38dffu5k3x4rty51Z2C+K0Mxj+yUY9+TYlE+lfYoNa5arwR40Qh/4U5J0Fv5o63PzYIWffD2gtdJYjMJU/4JXO5s2corHLnuT9+Vy+lPwt57WRGq8DfYpLFzUJsHvvNL/6W1rpspsP7934/4YkljToP9+wLQX6P82C3xFoMGyLRR9hhxrK9xgKpPtqj7yK/9z4igBwDELK5dGHQG7Qrn3EqrObkc4N1oAAZlmuLhFGtKLH3s4QKp24Q0UW+V+7L+OMBYkfSFYz8tLNUxR/aDfpyq0RqdVqRrTvoEBH8yv55vznYDi3DKw2+yyn8hHFtMEsvaRlFOAt70PW/PpAheTyp/dj0AgQW4bwzHoGQWtOdA4AAAA", "Etherealite": "data:image/webp;base64,UklGRuYDAABXRUJQVlA4INoDAABQFACdASpAAEAAPj0YiUMiIaEXDJaoIAPEsgBWGXtGG+U44aG/lo/R/arkLvMX5On6ge7r0AP1G6xH0MfLE9oD9xPRurHfOz67PvPy3Dd31RmnTctmwfvSQ9D6MVSqmJGgwvTeRqGB0/1VeMrZSRbBL6wSMQACMRylZFnmW1c+iGjGYfqylS0iaaSTAtnhfR9H523vJkL/lpW9L/mDx8HVW4yQZG0HVy536SYA/v7lO3pVdST9o5fwcN0beVWEC6bTP2/aUczuEAb+Utcec9Zlfv1fAvBYJ1/sEoe/o+/Ljku4NzjAIO5etFBO9Hl3xv9zL5WNk06B8VM9f50MP5vjXo9iCTeYV1VteWT1zyF+IXjZ4Zz7T+2f9p4c5w5V9no5y3qlThCxIt3PoMGjCSz+6nW78LZPT3AhIbnkDW2Fourw/o5jVVQS3fJVLI+Ou0FPq7qJgwjfNtiQuPptv+vZQazCJ3i+fQYOGBgFe3iuK31n1I8hIyXlF/dBPj8uhWkRbqOndT2iJG6uy+drANimHqfsKiX5fnEL4EmOzwvS5Fq/WTetfBuk9fSHP+vTHernpWHKch+gPdLckd3U4DAwoMi9lXyX+uHyJwEWZeewlA//RCLVyk/msgdkekV/i1s9Ya5qksPGe5TBxYlsnnbNBn9vA70pgOW01ilXK2VsKG2qSCPHvWn5XjMRM9w2k84/Y0IhL+EE25YZb0n8GkJgtKglXNGbzkv1vzFKsl/6D9cPItNfhtMyud0W3enKccwqOsNJJvbtpKRZzKGIzcElswOo0QUUrZ+xsgvuiu5YBxTWl/Jvi6c35HrilHWbd5Cu1ti2719c8J4CSziZc24HGZHhYDtrUVPg0rWc+5GybLL14IphBnV/Qck0kOxYb/oN8eXN8Or1XMWg1jGJtJO2gvH378ydMTiYL2+WdwLJkfetGbh1CAeRxYoNU7yJn+NC/13N6dM6DRRXVAYba8XEWQYwJlyyqu6kxkxVlL7Zks+CdjqQYW4orlh+RhasMJVmQauqnwRGAdA//EKkSGuLppx/4oVJib7zooZprzSeaADQ3lqpwP9aezUsrpl1RH/9rtl4hFyMgvXh8Wggul+ygrt/5ODVWl+ZZO4dZBFrevUtWLrdwwzmXj1nlg3mOBxrtsXUk4U30ke4P3WUjvxiXhgokQsFwx5csu919IHEzvvsx1x5K9P35F6wwL2ZtZYEhP6SVPgWay3o0YFPuZvqb86o7vSIMxhFfZnpTKFtMYfoLui9ewl8hbLZslTjLSG49T6ADBjhiRtc+XfiZ4FMT+GTNr64vtOAAA==", "Iceite": "data:image/webp;base64,UklGRuQCAABXRUJQVlA4INgCAACQDACdASpAAEAAPj0YiUMiJKEY+40kSAPEsTUKJtKHMVslSzf5PhyLebc+7rl+YqaUuNZWHlxPyOk1fgXqrAtE21WLns4cOymNqMvVIH4U0qQbpZxsgn7krolRmWDg/mH6VmvuO1C5XCQmWXoAAP7+gx/eKmPu73rViFCtHJ4XcBUu0n+ep88uns4utdL6iCT39u456Rkm09KUGmfOTL5T028z/ub95QcbyvUVI1v8S8u6xF1lf90ttg9OSWAd9o9yFZ4f4VBqhRigXzM399mDrZATndhwqWIfSYw9c2hA24V+UWsY99wGv/85lSB3JVHHsxFOBj2Li6wRl1fP+ggXfjRI/c/9zJ/t+/L63qXQO+Dbez9c75B+JUP6C9LJylFlvsL1bn2+3XTqxUKqUdJo38f51TPpOZAm+zMO1bLZqL9AvU3SF6c5OQsZv5wUyTOdWpxHYVytJ52x/A41I7b+t5iLweBNJdNUlYFv43I5VBWpMqNH/9t2krzDKTdqcsM8ajrzhzznCYpOUxwup2roAgonYZSDKl25mfWFhyb+TAei8QegsVBK8jpVp/VxQ+z0Lua6ArA+56f/oRjLV7k2GTeWqmiRyoLrCgD9sj4ETsfsf+gLuN9PJGwyzEwr1j93i7A1X5ZBkS4e+3VebpM4KK6MTxhVxopScikO4woymhU5hrC+C6+yGvupVr4Y1hJQgdUG953VHO+SVSF2kUpyTBtdBRuZHWdI50BgygWyVxDl284cRAlQd7L43CoUK1j3ai9esXJySO9XQOlJaFvfrZV3V/03F0wM3Aq82Xo96wqXZx2Fj8jkVhp/EJ9I2PZnQWW+HgS0rxDD/6TyFClyJemqQC911qNL+APpT8mFSW71h9d/vK5zbvNuw6d+z68l63GJzGMy+sQ2qJ6fPqy1MW20UgQBy3ar8DSSNs/97Hiro8k6d0ad+Ys1zpVnwZLw3+h0EboEAA==", "Voidstar": "data:image/webp;base64,UklGRrIDAABXRUJQVlA4IKYDAACQEQCdASpAAEAAPj0YiUOiIYuFtuIQAeJYiz/wqTa2fTyRbY3k+enTM26vPR6aTApPt9S4ha2wLwD5R1n2FvZWeZ0hlS9D767Jz+qPHraQeaB6H9sP5WHLKEy6Qht27MxwSTQYtpf/Bev/2vrVXWRccJ5jG8ZFwkOZsqGThJl8zzevjFF8x0RwgxtcWCsAvXT0YNrdQAD+/8M+tQ++5wwfr/Yvm7CUU38z+E/n/U/7N35ZH1pFUiLsLW/xHi/kOINU9fg9dyyjn53uuyLErToDaZtyKMygnrJKM3ZL/6j4v2OIOoyQFsykGWTiPz3bfHsX60E4FHdHBi03tnxw2g4iAPkXcW7UWXDrfT54Of/177UGzrU9/+ru+bv0y/9DbPv/jSMrA29iGOE7/qkwGvnmRTs/zTB3/FbrsQObZc/uEIr8UhsvpB/kDZq1c/JHg7Jkxp9XvYHojhejL+tMAvjNWaWNcFmfEyt22fT3x+0wKRkv3pIC2wmfAwncaMQ9QvUJ1rycd3GXq4MRdqzQHzlIeHUlfdvcV+6CdXeihPwYrlucJJ4WAFIWAOHoDez0iVWujyjlpVOtou+0D45wptZ+spJQm1Jn0NRCIvrH89zgrZJcp1u1VxDQoESqQo2cLu0AT7TuTJ689hEyh7UsWMqoA7oJIQ4l7We5rbfR6l6V9f6/8+ZePc0FH8L664v7bW7hH2NUL8g/zP7e1iv/q2LQC6atufml3dInkj60cvz96ggy7V2pjP5ibllIVSuwl3eVzUzLm2F5rRZqfA1hngM2ghX/sA6Anu226++ub9NJX4L9kRH+d/6t6DR77qU+QvAPYe6PLDUyPlH9Mrdviy8Ot9U06r59JP87BYFR1RwyIbeurup0TcKQBJgRq2+ifoa+1IEq2zjwaK+4z7f2Kv2bTCfjqdxNLSGK1u7Kb94U3qXScIyjtlKAlK9+CGRCPBIxscDBvgrN6mRNQhJD9S6LltM1NvAuey+YnjIwmIFMcmd7Z5A+8AvxFm/Li6/8cSe62qoCUx5q4Gax4SEq3sGiA0Qa5c0qtnm3h/GMnO2z5Oxr6uRMdmyYfye335o/50H/8/BoOFvb0NruO7CaZ75hKWTAj+yGaQZfYZPMJmDtfhyK8ppFrobPu0Yus8wNlz3ByKmzd8ApyjU5bziX4THyWamTrWwRBdgIdWpV8SgTRCNCr0/aK6e5qywm3S/ab4D8sDiR4WIl1bZuA8k/IAGR+EBjwAAA", "Snowite": "data:image/webp;base64,UklGRpAFAABXRUJQVlA4IIQFAADwGACdASpAAEAAPj0aikOiIaEWDAWYIAPEspOpR/LcEaq47aH5LNyanIZK2r6JdupzzOnRyhvSr4jvOHsblGvvf9C/bHkh+GOSn+8fllxm/Kf6H/vuPHtkuRIoAfob0PPo/0tfV/o0/8RWH+vd54YgWuFPBv158Sl7cb+YH/76ijnS89CT8oJn5KKRSkcBhH/7roUcQFuPK51laNBZvdL7wEr06JgfYTBkTgsFNheE7cHGxog3WQbWPdn3Ao9arJ92dn5iPm/aU7/srgnY4e2AAP7//hA3klp/P8NlEzlwcldJ5GnM9VHeNVAGT8HMKWHf9XBz0f6TyCvvMRNlHj4TVoz//b8dELL3Z/dkNNAUbGISMe0m4HWbSMzp71fIq0q7sy+wnL+kf83d83Cav/SfzumM2roMRNiJ8rRWbbqOAPeCsCLPPPnfEjnmmZ+Mkzj/ZmhQtxIGUimEW6PJ4dr5bB6tpHeu3FfOe2tEsRjN3/NvJiO/hbdD8H8GU/mFeGwCPKFXsx8Dcd/+4muPP+aL20oQHVyEk+dBQKwOf/dRzReUxOB6pD32M80/8zaOhctBdeRnXvxv3ZuQ3L3a82FDypO/NuKKDRo2gm/a900ukAUHXyX9uHFWXgy/G3umU5a2gklv0Vob/YODFwGg/qsZ5MPZk8r0mHJIEVCOK88EjdzP8JmVOdlCBUpNW1BuV9grjuFuErodHuc3aiNv/RJb+YxsjJKkGgw5lBj58Fgy+9H/f3G4TM0S8QAqF9ci35w2I7l4lAcz0AHg9MCRv8arm0P7llgk1exAELR5gQ5UgN+u5viH+eoullhjZcAymqf91M46+ShoIIEjGvFHdkmfHpHSnu85eC1nZ6aD1tUHE1LBzMTxPEK0s6ZgVj8ByE3LggPGYN+TdI0nc0Hu+jdoSBbfe+czpRm6MhH2lGdc5JTbG2uTAWokkHp8dzD63NJO5irTwqZRzvN/BV/8XlHLFcnNBTx5y3wLdVgJ5Alu+piiZxHYy1UB4pgE/G3BHiIbuDPzTc7CKVKZ9NlIluYgW+Pm/4FXfOpOnJ2FD6L0xiW2hxr6t82XtpRcrBCNp6IQdKMy6PyczTvP68+g/WsC2aXHgPyagzqrj/7T/mIYXOOrxufrsUhxR4IU2T5HRd0v+i1DaHLTgNJ/IMLJZDJGYvomXKjdMx6y3gUszjhXxs8uBvTxVcJb3FzA/4sh/QNeD7skOK6ZuSNPmld0l/01Jz0ORi7UN4uBg5QSjmZKT2kk95LxL0FOlQ2nj1fwmfr2iW00k7G5M6YgONuRhHHIFSeOFFuUUr3l7VshRZymNorUMObfXm8y5T30TYSQeFsmIrxoYUrtOqmm+tzJ8WraPsmzMr2uMKxkayif8sHJG2cNioCKkIPDuV/O+0XtM06j1jIPdyinAT4iEk9wnn4XVUJvovwZgSZQvweO+ZKO1bwWl69MXG36pKbgfxHSMUxosBBKKL6hjTLtaWuHdc5M8AXvetLkyAJO2EsXlKMzOFEH2youn+ytJTZmfP+ap/AKKBeSZXfo3/6UZPZGLSEfnUvqulgYPxQ1lM/zVIVAlDN2LIu2z3KTQCXPWNLM8hBR5+tiVoUNi5TN7kVwUScasQNipwb6wq148QKn4mAGYc4tjsL73IHUcM7Bzzkd7SUn5QQYEcdyr7g4A/uX0+roWAcg63P+cHCu5FwihydQ484wRX4xVBDPdsfQqXJ2HxglVgDKE7rLS+qbWkMPBHHbtxKNcSUCGiIEUl/Ss5RxIS/ehs5/4rkYWdIh5BvdTURoIPZwYzvEPtzVOspiNLjASYBEBVII4lg/ioqsPs8t2vB+rebcqf4aS/xg0HRooTJgnoydUEXtxw9f6CVaGVGYl30AAA==", "Velchire": "data:image/webp;base64,UklGRkwDAABXRUJQVlA4IEADAACwDwCdASpAAEAAPj0aikMiIaEWDAYAIAPEsYBYj5yDeMfgjq9szla9/DmePGx9FkiV2Mrc1ZyP+wMaPZ8y5+Tq6P/5j21WxP1ujlCaS8QKH326yaub9OS8SaGetlckJtUjSgm8o0Brm29GUd+CdcT+NJZMb76JSF2H5VlFK2aRqRERXkG8MAD+/3XkrLNGZ2yFtAF8UPpv5UjnZBkMb6rf6L3nGP//VGlb+d7YlPz/JX6e1x8OA6yfds/9t370BsZJhJEeHJDIvDRMSuXdEmo42Gx8H+v46Q+1b9DTPLxJtHRdtAr/Tcv1GT21b/JeP8g0pUxPabRnpZBxTgkx5a4Rp1xnDWmv2v/xMfewcp+w2LG8Jj037Z4MB2qxWfOD7KIkYxx2ZHRfGJalK04UC0J49KqJCGf6aXCH/mG3vono4/I6RLYS+WEX9ODJazqCr2P4OwM8HtLhX5VxvSBhZzpzGdvQ03zYbz2vqQWpiPhDmuiIPQB1OuanvlreWej6D6VG9yK12GjaGm36jYUo9uYUlAAQBtP31cdErf8TG6pOmn3Xi6DCQ1F8nUUcDgMPO4IZMhXznHop20DMbd9GLHPUb7Zl3ee0/4qSUAefeHsu7M5aNfRbXguFLT4Fu6iMRsm+GJbJpGw83dSATabtZsbwemDd9f4yB7sD+N2K+NuRtR3P6nS696EqEjTKqWmp/i5MtB0lpeSj71JqTa6eurnnlpWHbMoepm5vsaFxaTo1eXXuLBDkzx7IIDhdFH8jTMxSdF1IEGG+rl1FWDp676g1FPZW2deIxZh3hEARkNdm4g8yR4n5/MzAmC8Zn9Cl1+o1fl0My20s5rlk1KuTLnZ7RSgJ0Ka47D3XSkEzJacs8yunDzq6Ou2coYovFGXse5Fo1sSA5M6Kf2E1lmgX46mh0gzjwIs8rl+KDPeCQ/U41P6o80bIKmJGqmaaRE6cTjt17jrWNup+D2u0WnyQ+TEcWJBcc204t7+EH753i28KGrqyEIiEplKdEPC4uJQnaQqfVIIeT7Asa/Ew9kf6Y93W/iXGQUoD8CRIVRJZJVK+nBpY+yTcSPGujVvxYpAYgTPbInBBlP9E9YbJ+7BAAAAA", "Aetherit": "data:image/webp;base64,UklGRkQCAABXRUJQVlA4IDgCAABwDACdASpAAEAAPjUYh0MiIY39qwAQAaJaQDElIRFTmIBBn6zBMoRhMGSuPbaPHBq/6fX0AeM5CdDcGYgrifJF0p6G+yOk1n8jMXaztQnrkHOKgqCCujJgnlahB6eFTipGLwWAAjmXp1ULQQAA/v4ueo9P6LHFyBD1/fw2o+YWGPy8ZpkpcnftF+mviQH5+WLH/gLt21NWv/3q9MPA1h0QDio8KZ14N0DW96JsMJ5OZA1YMihG30pLQUsf5vpH7pMiExGZ7FH/ZtW/GcyePLc3eOoQR3UaA55Cf/clpHlY+2pf2f9UgVnRJNiHKwBLKhzyGhz5pgsHczD7PpQtjA5vDAk7RIyRJLk/bNYJ+fBUN8dGlmmv6zY+xEnKIi7TyvuhWetTVOhmh7J3qRwuVJh6+YZ2V5EBgwtBFog4sJVZxp7eMH1ry6/xFdnBr2qVVnLq78+BPZ0ZUvoG5H4FF+41qkHuOwr7RNsrpG2KzVUwg3qvsrFsJByCegbeLZ+KnrhVKwoKdScFTCoWGGRQtkKjhFP6lCh4EnJxRW8ZJEcXOzhn9mcr1TjXks8SRaLvT0fCnaBSueznIKPv3zbAMUQUS45gkpbyhaKvOyBJiCWDRpAydoR08O+P9hfGFbqjxzC9BrFrHURi5iEaTvane2HwkZLdYFiwyUhdtILNN3VT5CyCZU3G9WCQR0LRLwV7Be91EEy9ZF2s07/Hoi+eRt8Pp3n8O5S3lUJWcTJt/Re/LLnd0OTASMAA", "Yin-Yang": "data:image/webp;base64,UklGRvICAABXRUJQVlA4IOYCAABQDwCdASpAAEAAPjUWiEMiISEb+1b8IANEsYBdmgnFGBxeFJhyC711kds+28VzsJyQZwOcDXVwxWDOO+fsUcMEOpLY4mVZSnsXAFge9sydHBlH80RrfOHHjnfYeErXls6Om2C3jVt05YacDpZAW1KfqLm1pYTk7K11wUPiHFfFjujx8AD+/7CgfQeoC7D3Hsz082jRpvkhYPNwm67Mi8IrZoqhOy0tAQ2hZqAO0X4NdsnJ3PW/rR/QzvbrnMyWkD4Wo7re0PYDdY24ICACiiK5mMi6r/kfVkpRjVXAZ4cE9Fg7ht4KJyHSQt2BBrtwpbvWW21IP9a+HlhMf/SpzSqVk5otO/wQghF7GdQPatdzaJwoPhKAEn2KrmGF4n0r/0ZRhXY++1XoQ+lzZodO5kXCcUO7Hc3mFNzbLtSu3X1PjjbpgCf8Ss+5XDnD5AaJkhbWefo7e4iklVcN9ybtCs0WP1EJIbQcFvVxHoMRyNQGmY83cocjbrgn2lCLaEKBamdghJSsWSj1cfJi823I9/F//ySlhidRTmXVnSQPwWyYblx1nicc6gLY2QM8pDd99wc+nvvL/zeA2ovcM0l3QxPaq7Zk+8CeFS6h7abocsdpjsZ6F4SFtAuPlm/WbypP0xa/JD4Q6CR0Ku3hH10VcyFW+qQ4V6yphlaSfNLiRcuHMB7K/Oa1oeBUW1Cw1yIe2DnblyVP5LEnVX/3pnZH/OZ1leaLtK6ZTw9QOe4QyxtN2AGnsyyFh7xUrhPOmfaGLGeJ1FkHTEUagU35FfBB0LXumFMf/xgFzTWqHzfSVJycaWxeR9VqxYljCe6omI1JhVW5y0g5XWGqT+nwS5Kxiac5g/gOxcaPUTvQEinnz53KdSS4Q1VioIS8AjV0QoIbCBtjaYll1e5P3loGVZfSE27rst0SNoJ7f0E5zcpvQB9E8lwxrRsuFlvme1flmFfPbdO5F+qkQIh/pZcSMcJxoTJDaBXfAAAA", "Wolfarite": "data:image/webp;base64,UklGRq4DAABXRUJQVlA4IKIDAADwEQCdASpAAEAAPj0YiUMiIaEYDAWAIAPEsQBOmbRCRLTczvqHnL1zzAY7j6FfS8WfA1O96siRWUPFYtxKEGhU5WNPcDBRpx8PwE1j3UGWgsZFD9jj0cfd2Onx72XtDfsnAM8p6dc8yYTpcll4BN1DXLnhwFoLip2Jga8ZCtTgqXxL/rV/id/avf0ecngMS+pSf4GQCEFAwAD+/7TyZ85DZYN3XcdlXzOV7f24MahEEFrBD7cdeiLfTdIRSOTCDXeW2P6yGXdASZ+rnKRW2LxJIARUOsOcena4ycb0k3op7WLTlBPwpHi2BGYOmDtKQGfHHGvTQohagM1zMbTw+wtJAPhQ41FpXmTT8RAPqKF/ZiGtOQhYxLk3JPvVo+eLV70634Syc00A5+LB7bWsPOHiCKxiJwYGtd6kPhVybZmVEneOtxWE3QPOZiLrbp4pJ9ru7Fa/hIwr8/HesQaYcfoWBtvnkp/cFIsPHjuEduXZ7OxAOgFi/0cehdWZR9X5HT2zXY5FiSb2Vja8szsgSMdYhjBhv11ubn0fVZ4VdXXFKrnT7aN3pizfDga3MJGJMAbviuy94E3UYqa+UoCNRvBr5FSbTbA8n5h2AhUyYW0SzXF0e/pw6GrH9bH4dewDGaLNTnV2W4IuZvUTyb7INIyJn/I3/3ODY/HYGwXr9mOx6ANPKkafByVykiCGY+d7jm6lheK53J0I1FAEi+2P9tON3D1Mdm7zgVzL2SxPh1Pw9P1/91/dnu7+eGhfFJIAOQ3uW+Bwf0s9tFMkm/82jPzGzdFJ/t7d5+4qu4ezWeH/eMqiLVjEGca/PjBajDXsWJxhVg37nixoau0bI+DSB9nWYsj4P/gZ0IT6Kj1Zly0pSfZW5gm7fH8YfmKjxa1Qpa202fJLyX4wZlVThTtxtQr1q70rS1eVAc3VsAK+3rlBPyp9nc3NCX0wr+06PbJ7XSMlq6MLUSY225y8d+C751yQrG4qEimmIT5Wfg6c/drFAV+4L5oz1IeONf8dBpUZk9ap+WnhbxQd+XzMaCD2Ka+cJ2o/OA5i/OYfplwnFf9P+CmPeNora8FTiddzE7FE05MSmod4ffnmaKwL06ZQz5xE1jJI7rCjdoe6g/jFVXcxJmi5nzOwonfnaTvlBifJGE/vZs8WEXCgVZljDbOaN5AdsyfSiR/5Stgd/kKElU1JjYJM8wSEcxvZASA7MkNE7geSYOBNeswBlyAkwTZRWpjtAAA=", "Sentira": "data:image/webp;base64,UklGRjQDAABXRUJQVlA4ICgDAAAQEgCdASpAAEAAPj0YiUMiIaEY/HUkIAPEsQBbvIAdHpoKzrx6ZZ7MOptt67uelFunevrbp1CMXP7QfamuF+i7O/zjgvypKhfnx68h3jyjKASmyLYn9Em3a62Hpmy4NjkqimnCu3OVURBBtpV88yEr0wcaAu0Uw6U4JBIfl+kQRE+KD37ICyRN5uG3DtPLLtqyRFEXXUH4AvAA/v8R/34/8sCK7Y+xHyurQzvu5HexdhAvtzVfNIV9VPvuNbmJHh7zJYESYrJxOblHpXP2lmYHgwxzUBzIvM0AeNn4Xd+lLJu2K989n7P1oypvbjYPgSsM8PY/0WjCZdqsoTEv6V62zW5q9DDvNoffH1ALuecMOkyY6Rjd+LVUT0ba+0dboCOarHe/u2l6Rcam/Lsmhq3/YNKOtWIG3AbceAP4lvsat8U2+H4TPSElIWCEPDXHc5U4Y52UefYnifb/FVhZiaA1NqDvKiQjnF7G0y+8qx0jPVwr9qF2gTLeIYAa64Egb+8/NakATUknYkz2gLguh7JB9WctNAw16R60unFFx1RcXEEeYyay1ZIOdGNL0/x1LcE9w/p1QHpNwUI7T9zTHiqhE6i5w/dFOMgR7fPYWro9S3vWPRYG+exJSevIVQb+wvteT53jKdBxVNIGWf2/n8u54L5H6JH+G/MxkZdQQ+SsZNfSxpA5mo30SkeHaGsWWWCUBmwtakUkMtPmc4PHWMFYOJsBUhJnNZfbUxoHf3lB6a7jzFRD11pPx66CRSwjQ8EASSxt9TzCOCXGNPKimdrnxvJp7viOe8VBZGJYfKI86PT/HGqltfdmP5UNpGWt16V+zDxr3aAVtMRL0yo/qDBn7eZHtGdp7DSGETtHKYOKZFVjirSwGJeIjJ7Iolqgcq4+qaSi9RXYoH4V784KtBuT4BRaeyqDLBsxY5oRre6Nvxhgo+H5yOXAOqHI/9aFhpU80P0zBmMvs8fBr9+GWUyBWhzrHYtPDoLvPqOLoKzDr7e77DWsa0mkEer8CcrjHYGLuZMZ8YNPklrcZqFMdjcKrULgS4oRhaTDSwDAsUz9WyLEuOKPQAAA", "Heavenly Orb": "data:image/webp;base64,UklGRqYEAABXRUJQVlA4IJoEAAAwFQCdASpAAEAAPj0YiUMiIaEXDJY4IAPEsgBYj4TAh+u4wfmqFk7+53+QDtp7czzAdDjeYfQr6YOffc7PtOWY256gXxf6+/pc0jcZWqt301w/GbLbehZGpbmm7N50xawSuTbkPLz7U72FY1wMRRkHyCDDfD3NH+RKTW368pXU+oDfvViLc30fPViwOnpMECktSku+rqRla+PzQfITgN8IDcBM+xjuFDKB6tu2E9aL29FAAP7//hzbpOXYT03P+nb0ggmeDrf4TRvvsXaQXDVRe/6RklIY3tSpThpCPH8507dvYdJ0Yv+u//x4vIXergoHis9M+nloJ8MdT9fCHP4EPyvx5fk3efluy7+g+dPRqMpH+1dPPMZm3CNbQm0z6cgDolkWn///4VFp/MU6rnbpLsDJdrWVdD/B4n71hvab8WkL/48V5SOGtfnxK6hzPQxBDo3QnOLnwVv455QdfnayLW+zSHiJYXClWRS+iZCcoANdMKLdBQKkk/yxjuWrR4nFWYOCdqXwE4L9vBuxXHQ8b00fWqfCt0z4KDOC7v8N/Fl8Yf/rb8kuMotJfLkqStoiB9enn+Hb+SPcZruR6YguiLWYhAUW536Vn/OiOfrIPlOejrLRBZMY+LggbGK3XESWa781l37EdEVA/gTAg4bcEeMG2vIUakOA4FC0O6SVhF14H27020mkcXBPEBvcPxUnpGx7ZZ92XLQqbwOAmPeVJxeLGAUZut8OYw3euC6dXIGPj1yRiAyp8fxTDyA+xzvyVZXaSdJ7/BHw8PyIJGs9vaDGXFbQFzqH2mahXpy//y47X1bilgFn7cM9WWEoX0keHLA/Y/3tAvfq4b8qONbZqttublTkHUf7SDo/ZOHwWphUJzws0wbNabdzQvWlNWoPmiAJ3ndYmf4ArmblNKyqFqXP70JboAYuqORjGtrYwBMywIi8j9NpoYPU+JzlkFrqu6Bd0MIif2Yfubjp/BQP1CD4sef//8uU/+Ec4Qrwi/GJdO+xDXjZaOXMyb4/g4x8nTqCJq6m6g9n5Bqq9me96gitdC1mxE+N8uYnQZEYUqxc4WEANKs0ZvLj14foMxw4DmThP/dxm0HyFwYiynGX6jeLn3E26/RXmIFnGVj2amZnJMDejRQBvsPA1P7CHa7DmXQlVeUsM79Cwb2suU3PXoDrj7lQtSWaDJ9ODfx6IWE7/4mCSm4HqyGdTvMLkn39T+898Y8pSjsykCNK9DrWT2zBS5+vjrdlBrXu23i31DvVHL9pTeXv3R7voDbHPR205cSvki7oh/vq4fSdxjLp6hlUK157H1qA/3X7D1/KjvnPYWwje8uo62T1CisW+qZqY73sqB3PjVs/tzNpzX1KB60HyFXXV2FGy0AH7CKWH8ODvB3lz6GPMb3j6JG34QJ2cAgy1txBl5HOIvI7/h4QP/0NU0vsl0udwxGEHmPGVLpafC5rNzneLjW/7xHPec6z6RaikVmq7QQtMYtcqTu64uvj0hp+YMOVl+uf6ZFlb3RjY45cWNVr/Zva6YuoaCoGbGS9IZuIGQC7K5QUAZp25pc2IRA2fQAAAA==", "Meteorite": "data:image/webp;base64,UklGRpQEAABXRUJQVlA4IIgEAADwFgCdASpAAEAAPjUWiEMiISEb/K78IANEtgBOnKCqbwt+9fjp7EVWfsP4D38gu/Zj+z9B3qs8SX/Eflv2zPMX+vH7S9jL0AP2U6zP0EfLi9nH9wP2x9mnBJkE/zuQL/tbCNDPGlJuv45Utav0gLodeS7SByBOb6xTFEFh2UDNnc/Et/ouXNsvuuu7HLE89gj9LfCV7M8yV5/L3iC2HpK/FuLPDZdZC1XJ8tQ4VipwdcrHjvCtFBz0RsVyuyf8c3AA/v/N7StpAYEKmZ1NHl8OQe4ts+UDH+9wO8/0g/dfzjgKzuxlsCK9b5xWTcCEpfbvCMtqrxiiEe/AK9CLe3QFSMhWPw5WicqUH1IsewJwuDfKBKafjmXKC7820/F/hNj2HKuik3tXFy7I3jT+pbId/d7N0tExlnewrUhvl6/SjtM8poAHMd6xnttU5Sa++RHs+QAjKeRQxtUG3qRNSQJ57z+S+rG3UkQauSXmD/uMchUe5XbNpQb/1fpbhZvM+eYwtcGtNCK/RAj+jMYgSHHjYG3s6eWvg/x3/idyrx/cAfurPTSO/AsEFS/4piT+1+xTyJrmXS3ow0P8+Do1IKgWR5hHP3Xwe7Z+yG94dU+159k79/7yucHsS45Nf+bs0/Iy2W53bryHUNeHxkuqYSuEhU59z1N+Qk0itlvF7aRPnkkbdF0OqBDIjvcLjuU7mAUnLiMpPJL/TqIRbgUH1A+kro9ckqO5WMJjf0Cip6DUxXCRiyXZcjysPrldUMDrjWt2+7UwXtarhLyplndXvfGiVRTPdEl4Jlc8Muj78VijCddClD+5Y8SV1jQLlV3eManJOs5/lmoDV3wGAuX/+5I6HCgSLomtspv0MZiZ+CpN/kFazBr9LBrj+xtVnLVXfJAOjH/x4Id7f8ZbnJ6RymoyPEJD3Anlx8ENBN89JZPJF/3NfFk6Cl6rJRVueu6SAUW2/sDQdfCNNggCJGfpMdiMd97+L/Gd5ybrDy4Xwf74hAbPNdyo4NojaE9NKx6EfDgP4xu//KiifQBxITroItHQEYvNBEO8XK9lsOSv60GnzqRcCKAxWMeY26ZEVtt7L4jwBvB0X7rsX7gAv5BEZbSdzjeaZ73y3CbYDIn1YxdMo4EHI9hFJaTEi7PiCxe13bhdGEJ4oeVVpvAYySFXPyt08twU+LGonJh4bVG5UVAzMP6IJsvtOYoDUERZuCTkRiEU99vRaG9tLHimQH/A3xYF0QScP89ggTNxIzKxOe58bCW0Ed6VitxJOqF/S/AcZahZFDuMOITNiy0Bj147/nglJq3IXDfYb354e4qip/DDQV7bPPFmrgEmXCweltrcTLBhTtKOR3NdFSPBk1pyv57ub9jsykioLZqO+kgcxCZ88Kwh+P2tidsSnxrCEYnWkKAx4gyZ8j1pnJlYh2SF/ekIKFwh+ws4YHxw8EMhVM6hkLd3pt/gbrOwDyQsR+xYb9kSBZgI1unEjJned3f3aWT4/N/jrd4Tr8sxAaGBEkqT7OuK1qV4qQlmCTzDD+trkUPs54r/XYAAAA==", "Sakurite": "data:image/webp;base64,UklGRtoEAABXRUJQVlA4IM4EAAAwFwCdASpAAEAAPj0YiEMiIYx85yQQAeJagCdM46F37h5mNa/n+4wE77Cp2fmAfqn+qXXH8x+4zdVD6EHlr+zdPqec32b7ZclOI12r/rt0cxH8BEQ3NP/6Xo++KgN1gKdbG5Z9IEsyjOZaE2lOGEHR66bssfHg1UJ5q6hPA/iw9gdauEfftaMqyb4ZZ8IqObQDeLUgo5C3BKyTQqELj4aDzbn6/rxw/N3Q380oztCWMxPAYu2OQJ3tojUQeLXk7MTG6AD+/+ha1vHPABzgsgNl3NXozrQSYHJH/gniGu9vHNImDp/4YUUtu7QLRDoy+X2vCMdHqGgehfNQDHCBuX79WP7ojE2D6woyXD92VKcfoFZucyGhGagPOoBsUcaqo+LkW9yN2oDT3TEO0iM43cv433VREaSQ+XQ5JISdduMadvXIMQ2a324aevwIUsMT/0yPpefi/LSZZZIhlQLCyoThi0nx6+BP4GWXZ+5mYK3YV8Ru7W0dbYtNKZ6uinTioWx10o2njGRKc09KG97M3OQfaSK8uQrAoBkRw582sWh0uiUECOW4fz9/GeUUSHuPv/OyPJYY0e/vLxA0ixFloK6sxemFfUVUGLLLQNM5+MXZ2+CoM/TrAFlPb9tmBHqfsTW37lixIWogEYortR74jm+8micrw3xAhtZopeT/JtzHYbH5sKu0+HLCPBUcxsZISCTHqCdpugdFTwkcUUPqDfUonKmsV52G1EUHvbXwI0Ad+dDN9z8ieycggQm1vXTWDAq7e8NWyDPWaleyV95PW7knlp4mvLQH7DANQxCrWtPUSfN+QOCPQc9k8tDapDJiEACUx/6J9W27JyCQ94nuTCnH5KbLsUrJRht3DGd2Asj8u3kzCr+Ub3bqRTbFUlQFiD+uHofgjJ71W3bRJn3sNETrTlQnszqH+9VUMHRhjf4tvA/CfKN4/J37r/z3rGzhmYtpPcw+/Vw57XuMc1gBloqVsdZ+Wx3xw2bJVj5B/z9LBXj8cpWL2KYbJlS5VYcLuGLMtv9Tqo2SRkrtL5PvjVDDqeY7j9KznNEg+/z9r/KEKJy4fYwPWAy6lgGOCSLHm9x+P+Xy6UYaDDisqGdkeasQNxkYifwhEgX0/nMfUcrGV/dETSy+REfABl4mv1PP/o3yJ9lvfE1yNanKzhxbPQjRZGA5k5r5ePynkxeWBtbWeeJknfUSF9gYMcAbV9C54009pgS4hRgQmodHJtwMlpJJBpyasLLmx/xEcsNtD2MgX25YXfmkhCv9jRrgCpO+u7CoiUQ/zuvzhLZY8gH94/BULpzvEpaR+fT3cgp1nPzM+R6i3DPUBeIkecdsfFOTBpCl7LO1qsToL2mjAf+p5U/DoWYK4Q1l7adNoDm5yXMKlAl7MG3k8yyralirqNDCo3pymyjRkfBPwotAgt+FpmJrrKISwi3Tm/wtAK0E6skYdDbdhttMSmxIVsrsXxZKSjORGnIMmxxh14gjIHTj+suNLlq27Vr0l1cBrbRbpgJ68mtQAVG3k2gPWiFjtJzBoeh1ym/6Mnz4hcscjEqOjIukI48jtCYMcsjk29DlAcUoCsBiLu6MQMRCUbhEukzPQ5d/ea6tuW4bqRhjhMUvC1pCu7LPxIYpbDTIH1AAAAA=", "Takenokoishi": "data:image/webp;base64,UklGRtgCAABXRUJQVlA4IMwCAAAQEACdASpAAEAAPj0YiUMiIaEXDbcYIAPEsQBOnKCpnxCzQ8H7WH24zC/cGpSPbxuwt1G9rdjpEEyxLQkXbw84TwjEpZdqOB7p7kdU0BcTc+rOHqYyhUfoZtTJ5iqqXtBNtMC7qwhsQaM2cLirw4622IQ6V2oXalA8zB3OXuKfmwit6MtFCsM8gAD+/lEj9v0qvG1zkhHVRvsnJOU4U+UqFEpJDwiPysI71qjqfKzRwFCLz3XBm3dIOLaNTSWxSsYaOK+fqs1+xXy/65ObfmVJ/ZMlWZFfm/+hH4BniP7W2I63Y+j9dr9fcXujsQ3FSRhv1OUrl2PFwLMvkiSBP9jLEUtvNhqVcqlRUXvivUDTfTs/GcZ/108QbVMVmsoN/UXj9/n4O4GiD6042axxAA4bpgZxn+cJX9mV6gFPJDI/CvZInqj1ND8yOWwH2MC53frZzX3IffwcNGqLoAvUkrPT57+dKAiiJQa41g3LCHOoiY3dw38265Adl4sf5QgXrAFUcGbV4guSqPNScAQfYjXA7UlmKs+Cpw0XvfXOysnUCSBTWz5k5kwNJTbLaUYYl8SzSw/a75QlsfGlYoPiUoUSW3hwcKsFODSvA8YcnWSryyQqEv+SEfntjoQ58Vz428Ya9TGncBKkgp1KVtvwi/PA1IsE8rVtH8DTCzOMRBKWDQ62hxVfxkmBCw2zzvMTyu16cvVgKgoi2SF459zWLiINIsEwfl31OUKt0zYBh08i/liTVctR3AHjIUm/UwfutPH4WVQLC+AOENktygVIdv5Uc96ue0IVM5hvVM8HgwlJ+fyfrhZhiZD+7An+Sz08wu1P8xZXBiVsxAyQS6ozsY0PkTNLWKQU3gaqm9bMqzatZleX8XL80SlegH1Yz/ZZ1blEKED8EvnLbLwGkdNefACgQBqSHnqkBsum7df5KiwaBJfwAI3ICnf14jQAAA==", "Azuryxite": "data:image/webp;base64,UklGRhQEAABXRUJQVlA4IAgEAACwFQCdASpAAEAAPj0aiEMiIaEYDP4AIAPEswBOme+g2kbVb+z/g/gJzYcnPtu7XviW7UBvOXVAeg70vn7b2sq1U1blhGhfVms4cMqrpMhM9pYuTfedBOemho4/C0Zjby0dTyH+dFVqD2Q4SNwjuBg7FhV7lRPr4ps1hlGX8wdOq3oDy68Bkzf7kpThPmrW7ZY9GJX/JYYZwYwtiUrUO2BeCLaQUthepkilX/3YYjeUgsesscnFgAD+/830GHNv7jIvyHrT/SdEvqHG0/AtjMACqJ077LjVwMBYltlV6pCd1cVua7N6oDLjq1fDgbvvK/i/grGspn38thQSclIpZz7OzO999Nyk+NG5QHBf5V0PIfyVtY1Y4mA77vFwgyg7MuTcVPUhv7FgfH7/ezWtWYSaNmYmY+vOIqBjo9R7AAre3GmoYUlgTk81AY/ylS3OL6uvdSfMNehFtm5qFVdHu0jMXXD7k4+hzGWCs9Fsvwols4eJN27IC1GK76AflXX7kek1bF9gp8Ij5dLNWMbU2mwE4SJeDJXyVP0hpFhvIcByiQduRSxD3KQSnfBpNc9dSCDsG4HkLYTMrQnpG2xSPyh/h5nsWpxpkRZNzQTV/MWrQsoL0qLp5J54RfEXwW6V751JCTxJG800a7T0CLaCfOBKWcEu8KdHzQzyCiBVA2sUJeue8wB62JZJhp29qQK3/sDr/z/5I2VUf78PjW//ulcE6wy76PSQABJ4VxJFRO/RfapS/GtiuX63YeUYNVJppR9wmc0sCsGFwvRbGgT+Y/xb9wmu/h/WWcGD37yAtxgn3YUfcAIH8pxjhiIVe/3NzVLZqdch9ZiRg/olHvGuIalFnFBK7tKFnRr5IoJk/HrLVMEgUIS6c9Lc1JrmvQoHvPaP//+Kih0Vraj3IjYYIVO9c80DoCp/1Cxz+MqOMFJWCtkPzI9sZ/rIKz6jj0kjkZ1p/iHVcFN5EY7r/D6rIR7vVyf/pDJa6PkrA/UTd4AAnbRvbbqSW/Rr3yE9mowwPiz6uIeJJKps7iRRem4y0j/lD3QnFD/cPZ8YLqtb3AO/Zu1p6JgA25y4Ycto/SDGo27AKGugiBO+kqzZR8+7jEgWmFjZq1kWKjE11j8c9zjxnhRumptIbBnmrs/YQIElT527JvAR41reusG31vBxCrB2JY6Xh2yhpd+Omtr+ftkKTNjQgT11GUYwjkv7a6ih/ylc4cjP2pIeAbOe5WnaCBoVfPDv/R3kMZ6Mqb3pjpCiGojjwl6Aiij7s//EMfur1MSArvmbjSZlpCnKqX+KvJKSWEVORh2JkIGFbnkfM5ZrEswJJ9BUMKmTNhBJ5N0DKuBbMGknIQEgfVa4cEw3g5YAQcMK16QgAAA=", "Onyx": "data:image/webp;base64,UklGRiAEAABXRUJQVlA4IBQEAAAwEQCdASpAAEAAPjkWiUMiISEa/F2YIAOEsoBYj7RG2EEelrMxpPpxKJqi4JZgLDXUUTUfMXnQ2G3KzDlyWDObUb19liE+J/32mAtt9F6f/kJAsvjw0YzsXmn3Dsx/jhkiwVOXsNCueWAEIJb84N46qoDfTJ/zk8oLBbzrp7fF2FWWeFDrRCKUNXg4Fhxm0h9aCAD+/1z+V7+vRp13HwSyxw+N68ibunAnz/U2hG7VUpxnvNm1RKxK/zaQXtmhwaQXtrMFRHPRzVwPtT/aR4zic8prLJgiYR7+JeKFCBCi+J71+hjYsVb4MlNmC6x9A0JyVrh907r4J/WGwx05nAB2pN0hKEWqXBg2l5fz5MBbNc8D9Ka0cIjNcFRAlPqH+T6VF7WD28pDfPtQnXUPXW0mUFMosp3FH9q6l0Q4bhsOsEpHKlsExYUqxXeXh1RTRxSrvLc6VNDtGusJSylTM/Lk33d6Qww6XZ6Xabp0mdX/JvFgyGYibDfsSoUM3F2iOzqM6fbmfy+xdm4cFkJhvFYpYtU9J+Ce88IiN5o0J7nmaNAg5Ly4ERFMwNTMAKKxcckwF+3UtlaurFKA/HiHWkPfOTXP21u9NuL/jp7qOaMovsq9O/pETifN0j53a9kJh5vw3SxZBiaFkn0S8jRncPeh/NzE6viKjX1EjOqdSeil7t3ruyEJfrC5jx/hA9U8fUGq0wroSA11QkMzPe3kFxHtaNdS6T1+q6j0s5hVEUzWbfc2eQYMd2W4FAJwVuZ3Ykw89g70zFnpWHiZAWrkOBrIa6RFlDUfXk6Iy1OwWJo+E1scD/l8mh634sZT+ryO7/oCFqsmOAtJZhUlTnWPjj3CednJM0T/VIxlTktmRcvQc/t0cAgmTNieqpKvpOuZYOf5ollas56yx13/8ZyUMSNI38/V1Eq9xZpcW50fRS5YvI810R5EI9CLIogeW3x9bWrylRk16QQvqJEtehgq1OpqWRAUDe5v7AmUTC5IW51LRggHMiYqT7KltJ2eGgBTXyS2MSxdAut/L1FWtjgu4XIjJT5XSk1TFdGC1Xf4BV19xE1VMXBcS8EmTdRCLoPYJz2Q+0yHSo6W+IiujTOrcmjYYAObBNLkSRgtmZ3CZtLZ0QiucYAfDvYzut+87iS5MMIrimJVPNARbK4jLpR8T1Gf9GlsZ5HZXfGMmuIK+UerknmxE0fyRL/7WRt7CC0iW77DWoSeaq3SRaMuOAfeCtzg2unpkTYGmhjx1hZ9YKY6pYKN2GkpIvsrXW3jcf/Oz7YCu8v4CnU4GnN/fsTMXXUkxwwlr/o8EFYqndeKqaTKl9/zacWntZFuIQvpJYCA3mSqMhiV7GMA7hQvDJpQDWuhbj1GgODwFSF57yUxY05eXZOyAAA=", "Duquack": "data:image/webp;base64,UklGRhoDAABXRUJQVlA4IA4DAAAQEACdASpAAEAAPj0Yi0MiIaEY+40kIAPEsg4ABpXKIZW9BxafRBnfCuzgGPKbzjPzhhUOeftWxjto9AebWmFT1w5Al/6RTv9nWwfhKMj4nEf+A9v6wdzw4/ctWxnfYvYWZDt6Ff/Zo7Odt7F4zadnN2R/tAVxtdj+o1zNyLpac4ORzxuW6uWjgAD+/tc4Cv17oqc9IJx4PzI+J9z85aroywMfrwo2rAnfLH+RAeGPoHN7vc8TghUNkXqfsjeOvnOFLtH7Iisc/70FdiObnLKB2zyvCDwfKfzhrWn+ApDrfWaJptnU+emX2XcS/dIoJAJiibcTDHgSA7FP6vq72O/5mb8mpX6OVPZ+tqCj2pDhasskPExoCpGH5xcLg54F/+XoEUh6v4HbIf2bBOroqiHv1E+qILezmOWOwpVtjFSe6ypqf/PxrZn/T94y34WvjhGXShLL3sXxEE+ztnJ8LFHCXMC7+aZuZJetEmCen25AcAkgU8y9taznY4GEefvr1tEOePhzzU2Apt4Y8D0yAdZK2qhYkJniIBS2wOyVFbnPMEE1VKn5cLwlnEz4tz7CCSWukXgcr5ddiBmrI7an8+1TVreN3+WMAAaxpa18+ZAhIF9CK6L/fMu0JGfiBGDwBzNAHio8Lb0dV8uLBQyz8JnHAfWeGQhbFVt0dLrTrw6sgK2Tjs2MKK5VnpcDR9ukDcBX/KulioGsV3uFM4FyoVNWboLE0qgh29rfecpsWVncl7NHR2riD2yLM8Nn51aDK5AVZuTqn1boV4F1RA47527/dxhPX6Q+TNUOBguW9zv6kwtRizS4OJaMXrJrdb+MhQlFn1r0Wq0WOtabQpAFnAO0cydMEpUnRFgoaQ727XiCW7f2LYo4Y198xauqZeWOVOgU3vbmfgqiDq0qgyu1XbRMetx7j6UG/rv+Xs+vWuVYBBYIQ1HVUU0wSOyzGWnW188hlhdpkea9LnwubDVUpJHY1buyEexqCLUAXZAu4q4URz4RMkrsgxvyOfSB+l1nutWnn5A6NgJ9XoLB1i0AAA==", "Kokorite": "data:image/webp;base64,UklGRlIEAABXRUJQVlA4IEYEAAAQFACdASpAAEAAPj0Yi0MiIaEYCQYAIAPEswBSAuiq3xjzP8MzGLz8bvxEenf5iaSltfRqBqAK8qP/1nEfsB8KIVE0v+1X/VWKRSUecBgd8/QTXdNov501Vl9rLPgdxkNN2yDFuOXNwJXXBReNKrpg63v/zVum3kr/g7ZCOQSPbouayEjpviuiPwBR1rX/1Owql+YEsiHWnSofy/TzH4apjzldd3yN5m7AAP7/l/0Up0041LkKJNufvnaFG+GVduzcdoXnpOtvyvf7vmcjtHug4TZiCwFyBEWc764+loVst5ilsG44vjfc3SBafiOb9xoxWyBtDXEM08zDmirW/VPBEX+A0kuib4Ta5rAUGmWJug5zjdTY2cM1/+TDzrEIO7PBQgIekBQWcyqbBHbd1oUNTID6BGbU4bNL9g7s2OKGcyRoPSCgf+Y5rYoTlk8p6GdoTJJkRfuYKz8fNCK9o8skjb1n6plfalaSPKDh6EZCJS5EZK1W3nciaHJt+RBx5DKmsrAnofiu0er8d9XzTxxtaGDNjyjKhlbODSsivF7hSDHL76VpzUkHN4iFVTT/iZwCwY5c01Q9YJ61Pv8bNI5fgZ5l1lc8y3nQ6vyp3HTmO0EqGwytJNoZCXhjToK0Y+VOj44yMCRPaDGiVqpPKoWc8POurWoEDtbTa+sdIcFAelP2RCt9b1UDbAVC00RtufZO03yD9HgOt5krtRRp9tcWdU+t69ZUUe8a5KjWdSUhyVK5GrY7sme/RE8cc6OfwFqggRxjcywn4Rg9bWXQl/zWBEtXoDhmMcwlnEYEVDhQmgALfe65ylVlIFygI78+locigl6wk2SHZMD9TLUZ3SQeSBM5O8P2H0KCUplGKKyWautGVelKzrNrAPs6F93GUZMqC9pFJ0Yb4/TTvt+oEe5D1fsJr4XM+7P+whhmaHURw0tLqHTZtPz88trRa59meVbnkwyRP3RPPEysUjvcQSplyfb3xa26KgF/IJGmYRliX/owje7RO+VAtDTLMrzfWo3/5cNDKvjr72JRrENPYJS4YGqLfflk280iYi3kw0YLKDo+2jAJ/VYBdAYz2n//GlTjdA1BGmwzH7XU4OtnWrc+cZ/ybdC9Xv5p8HzYdvf/eCeu62vDdxyz/tvR/yUKo4h0rH8z7EsgVC/ZE8zaxqDOsHP6+Sc4EpgHvadO9v6JJ4SPjB+WucZ/Xyuj3Cn3vKkTx5uv1vUwQ4nfGcR/A5HwYnPUu5SxzufEp7cd+N2an6eBxh8fYVfODFjDF///KauYHa8zABc65Ri5B/qwZm3xOa/Czp6Zb8q3My/XiZobLZV6tJHr9+szAIRIW71fNKS6MePHgyOaOrUciIdt/6rlhReTg0OlXlcVGL8XPSdyszXlMP7gM5deZcbf7cwUtKiuqpx+SFp0x05FrX94PfOpL4M4FYEOloXST9YxSp0cUGNKUSAAAA==", "Sealed Curse": "data:image/webp;base64,UklGRhQFAABXRUJQVlA4IAgFAACQFgCdASpAAEAAPjkWh0MiIQz+Z1QQAcJZACdOUFVXmN+I80+utm+JxC529m4k8kD1VfWP9EbpibOBzy8GfGN7rkxtx2op25/o+IWW8ww7kPkC8b/q5KpCaswGo6HHogrOEre7jB5WcJp5N15smsrnsfIRgcLovTO9a1NRGosBFlwh2TjsJdkSkUN+fX/bfBeRcIaJJnw8uMXCiBU8ZQOOlxNRuwL3PN3CQ/6dWUfcyeIDuyxRTkUuGnRpOMAA/v+r4034H9VqiAC5i4fMo5Szr+kRg27fhw9/IMlhzc6hEM4W6HityoG5uEP805XHZdZxBAsIHbJz6LvxUqCed/QSev0tsFVnf3f5LlTjP3SOxNwowHboQg/bAULuRUzWMTatEY/73h3eKJpn4q62yd09f9LQdiN/9kdY+x/pVz+lrE+l+k1Htcuq3U7qCmwKFN3+aTxwIhMlf6hxc137gSGvk5OShRxFUjCS6+YHPBENs0txpWMLIacNX9sB2F+0HlCu0tB+bbbY/nGQ9+pByAVGO2EFCUm/zl7493XN+LOz2fi0pTAuZR80/Wl3IGIURMFPEwiN1/82fKyv4u9AiQUJo7bGEfEyzEh0Msl5dhfgIDu5iww7qrEr3HjaG9cWwr+kz1Slg/Mqur3+2/c6TGN2f/984FVeVZ5f6SPBRhf1ArDIv/UCYniOMQ9G5+r99RVnhniF01NoLv+JF92e30sxgHJrUFne8w/ldWG1B2ZZlrGO/uQPd84ABICxx2kw0VRRaYToHjIyVaoMMm6Csjm4z2fBgzUirCYKe8Fwy/SJqpNON0rYZ5Y2CkRutCfM+7yFZH9HiN1zXv4lESwM5TU7WgEzBmC+hxXBH62f5cghiXH9wqL/Ti7uAlBlTJom+89/vN84suTfF9owWV3UWrmTc4J6w0kSk9kXOZXZoV/dnNajQVqfTR070TvK+Ny5prYxrSqKH7VBflVwDinoSyiRzVl/qQM+1/y0eKEHzpFSf3U8APvZdiO17G8rYCPo8AzTVSm5MYhlbSHxDtYLZ6/sFRL2uaZBCFe3WTE/sGeCfvn4PlJCHKLn7VvdfpDsh6/cC+M75G3/F0vliLFYllzKoXp/n3rcb/7/Ms4ql9pLfVJ2wBQJWLKK4sJp/4fE56sLtOLX7ciks2fEZV44FusgZ6GhtDY9JS20nV//mnj0wuPjLZCPrrSgVJUa2Ba11uaXy0drblmCYoGRhr7dB6+egwmx1lIlvlIiFBA/+M2jNIQ6C2d5Hw82XaOIWZk73lptGgLxW+fMvWiOqTho03hprG0MVUkilqFMRlso3dOHpG10cRG8p6tnG83D0Szuh/YX0kK36/r7ahOqgkH+2DgIZ5fKYg3aRvbmH0LJl9qItGt6HJzEu+9tXKcTXOWRbTXhXo2wp4E4Yh9xzJQNlyRLRo0/mrJmTHZK9qMPdR+M7lBYsx5K1BsojyrI/kmGqzeVEfU+zdSI2+f4/nfaEryhegu+Mqs6kd37SyAbBFxyjgtady30MqRLLom95Fl7r4k7vqgnprU4BvcASG2B7zphttzwm2Q1I50k8Zu+t0Hm0hHY8qcti94kaGXTuVeAnhdLqGARui4ltpm6zmP4e6QEjPQF1pBgFTS1XXXkVC68eknWkIAO9NHM62OxsT67Kqpz7/jdMwOoezFIEDgpSCG0TS8qqllKRfQnf/MSgtyhdYgmE1ZXAAAA", "Blue Gem Quill": "data:image/webp;base64,UklGRpoDAABXRUJQVlA4II4DAAAwEgCdASpAAEAAPj0aiUMiIaEXDbVUIAPEsQBcNOBsTSC+E/C1U426vmA3FXqS+fS9mr9svRAwSZrt8m5+1+kF5rkZ1a3dy+nfQcgGgwm5/uvQVHtB8+xUjf0EvjrgiTa12WKC+G95wzj0kBDA/OU1OXx/mo6DcxdrPIfLtaL4x8Z+RvPjp+sKzI1/AsXrQJjtcBWLVNLr9R4AAP7+aqfu4bCIAM6469n2SB7Zm+5UMcct9XCwDRqEAIyPZj4AssfSSpAOUFae3iIBcaVtaVcZE2Ypy1Abxr6gPml+MCaV6+Vtb8DMz4DJjzRV0r6MSJ3rQ88KuK4wOOR1JmlaSsCtKaTr+TVI2W3ZAREuPcr/T+LUrYTe/wTvMhF6bFNW7g/sWtpHpSp1QTEeUwwhqaQH3L1ywX3SRZHfWLncmUNapTeg0o853+dp4E2Ra+/V/AgWw0NX/Vfs7SJjF9qr8ImGDZnRf3B/9Q332XT1e3/Ed+lbbCs6+pP3/uPTiTGCSae86IiCz8YTmPO5mmLxddNV6Q8Ui2nqWoxH8AgyCPeQD1dsnnGEG1oqorB9PhmUHdx9q+Jzw4SFYdSBhOlOPbXttIfNXdBa7T5kvxVP0ih1lsBN9JZckcWtl/wG3Ar/v3/r62/C4l/Yh9FOsZNjI3SrbPngUwt9T2iWAZJSSkb1uA6mknlExOZny5pRJHh61fgw8QHnTbeIpApRC2juB4zmZEzW27syHN7UxZFYdL04z9SA1Uiacys9CSkxc9teZyOGBrzDp6gD3ipWVIXVyq5KfepCi/8GBwiO0YrPRbOohSkylaP6otc21OqaxTd3uI0syaOOpBanb/3zyUxnJ63fG5fGU8hTZfP/PspDowDnKfBuJZvc8hLEJEWDiuozAgwcILhVn59n0FZiuZlTn/47VBTAdyBdZEx2ubAaxx2z7a6LkyLaL7fKGw2pgNrfvTUN11AK4Hvy1KPdajSZKLe4xq3vc78kv2avUahMqe3L2HrLWxkjpk/qrB/14MLVyfvnKmmsLAjzPs/cFV3Ma27rBnLmfGQ5R8xifz0KF5yVLv70rQY7FNZT0iqiQ9jXdCD+dX5U/QYvouwo9MbKHw37kRf92IWLI2UStT/r0w7lAcpLAvk8LDRCqfzsMqThRN0v1TgA/MK74vIxqvCJEfKudV8SGdLZ9s+bsqzoN7VtH7bz0YwzggV3OwJgAAAA", "Cyanite Jade": "data:image/webp;base64,UklGRuICAABXRUJQVlA4INYCAADQDgCdASpAAEAAPj0YikMiIaEYDP0AIAPEsQBbfcwFxkvXLei34D7jsjToQG+QV7Ic4ptmpRDmcXEiOM/9jso/KagCtl2YTuGxbHD7nr9X8M+nMLPfhUYy6JhNPBHGNuD6dMlxqsElP9C5zN4UPk6HwvtxI2XSmCVRVD6IT4SAAP7+2+yP3yMd2IYCiXjjhoRnQHx/3BQNogJ18ySC9AhR0T/EK/pRcdqHfxmbQ+4tKVQEct/BsBXDljaxfvbTXA7OzgFRlCuaf5BK5LV6dzk91UHz8hUNf5ZEg2auqSMQF9i/88j6NUW/vBtdecyJbTj3LeFT5Qnmet+H/elmha53KeKQRG1/CQINxIGAWfyeE4g/4yMthvyIOe9qZc8PCjOD2vaXDevY7+fL2vi5hKZc+ssADRQHsmXAYGvm2j1OMz9b4GiE2XLaFTx4zpuF9iqF2dfUrNItnyobmKzX7HBgdxWhw8ShLkdRTF0crFv3BSOo5L27Qh/I+F1jgpe8wAyAeWUBNmTrrH/Wk9RqgpKt8K/Ur/2vtblEGUNhnHMiUEI0E+PEXtxvgjitoILV7f9/P26LHA71wyP4vuJdezbRppM/YY0lzipT1pghESL8314TiRJ/HJHCVkwC5wW74U6/X/zlXstSWukp3L2I42P93YbpboHezu0Z+dn9fCSAM/dkS3w4Kd/nmP3IyFamoX4+8PU+f0qkHbN08U0FaIWDnCxDYlA9S1a/GXMz+KW4NFXcESrP3fqI/aTxPolrmdrghlSsHzNT4v65i7Vgy9V1fz3Qn+dqLDaA30fHStQvySpLYU9+CyIJSwZRsF0uROyAHOjClEJ8MHNez1B9Qni/ZNeaL3UQ2h21Aa0EuWEINQRWswXG4UaG5qRVdGX9UWBZ1LQNgu/FEDmr9x8rNyeuTLNZxWgZ7fPUfy56O7xCv32GVM8saA2bmEVO/+eLOS1bESsAAAA=", "Tiger's Eye": "data:image/webp;base64,UklGRkQDAABXRUJQVlA4IDgDAACwEQCdASpAAEAAPjEUh0MiIQ9+qgAQAYJagCdM8K6R7J5otQft3AUmJhdbgDzT48BKT4IwffA1rX/AHIClvx740W/JnrQZD9vx0/gdZIp1bsfTFm4gaE1vQv80+QHlsHmnn/j3nDPqCqoE9/O9Pn7op6JizJZP5HihIFw8jz5iOWLzjjZLaQ7KstLMKRv3+VnxR4hLKyQA/v7r85lzbqTn+u4P/FcsTp4yGfN7PhnR6/cIut40fUo2O6+lD+/qaliBOGMHlP+/09I95A//hAJU/j/8G0p3kGl58XAb3Az2obTdRP2O13SEp8RMKgY3cvmwkLDp8AoGraSIDskTVukwfMH7tbpDufiewjb9hOMKOg0OEZqhHce/9OqJc9STl3sDScT73XdTw6bv0X9ouiEbFGGNIIb/OCP320J6efcLvtJKU6qCVf1X/8vP/v3xSR5Ue/V2BPjr/FibKAMdGDw8mMINpcYU2vPvWB/lezv+S2PZQmVcwov0MHa1GKzk51xDY2+tGfLGVzsE07/m+Vovp3FWnU/mNheJSUPdtzjUg9nvBgGOi2Xb6j66R5uOYAPJI/Hdu/+L/cVZRHabmL5LL3417UTpc2oGd+aMk0kzzhuu0TRfqGA16RVYgyNhCLg/NUY804K0SczG+uP+1ItYJrqGaHU0MU69LBihXuQabLZcArpdS8UR1VDbF74iBtSiolSmI+N38TcChW045d6/tmeUfNTDQgAjpxihW/czRH2vP+Lj4bvVKioGyOJOZnAB2GVhUD/u82eEAoZaKxzlAHsXyd/dAHYMCpMNkfCXmcoJPTGcyquzl78JokD/fbGFFnogzBjKzRAII6pLyZ2hR0+pueZYOcgs5FdyMwPGSGkGea32i4KHi31kSk+1WACAH0zZp9fC5DrLp89CjsEXNnv3wCrmjyS5DcWGzxlG9mvtbJtm49/UykzeX+NtVMukZMV3W1Hy5jgTC9Whcfzrm1RDVtEGmcfi6mBXb5b5f3ABCtZUfX5nfD141JGPLLN4KauIn2LUsD4VC9x2FnIIBvWcFrbwyeeIHI8oAcYWIXzywKzuYbVmPRdLZ/kV9lcn+gg7sXgAAA==", "Earthite": "data:image/webp;base64,UklGRlgDAABXRUJQVlA4IEwDAACwEQCdASpAAEAAPj0aiUMiIaEYCgYAIAPEsgBOmWEkrk22TuxBRdu/dz76bjKNIxNKOk6MA7ObLOFUvRgC9fmm/+NWxCWG8olEQETj3WTw/ZRsZtKaM2qlErTNVp7B8CS1ZPAmmhZajUwJXqGz8n6015hJNyUmfJUJlRNQehXIcdMh+sHbvEP2J6gRr12h/taJUbNnNAAA/v/gHg09Q34RiKG2BdrUVA2Aaev/LwsL0VbAF/4pC3xwuHZL4neOlHinho+gpWm0ybeWFnaOeQl/Dx2X89px4i3oUSXLt77n6TfUfg/fe+By4903z717DTK9HikPbVWfdP+ivYNRgL5Ag5sLGf97TVKU3d0iwJPuyO/1vFx9H1aV1GdfChEe3FZu/pyh6jPjj811co2Wyy5U1o8br4+IiYIHdA//WXNm7QcTkiHvElaYeUU9PPKnxCqQpR83gLxrtuTQDlog1UVHKNca996L4OJM7NmE1XKQ7pC5kyXUgY58QDaXf6XbgLM4/jyqegckdfH6actN+1eOi1vJa0Ols57esSr7n2h5GUKpOVlCbB0n5iwBPVnWeFiL94KVRIJ5EU91vSz/9jfDnXkTYPfYI7fh4Wux55OIUNs81FS039281xajAX2NFmxny9oxGMoV3c8zf/Sg9y4F4kF1uOHWVMX7xtyPzQaUTjADX+1IG1wPXgfzHvEF0sswP7wx/jV8iqgVsneKruntyr19AegDQOtQ0WuB9kzJJntnGAkPUEwip1owTVXyUSFvc80USdN3YnfWDovWG83u1GT8f+o0UIDmKr/Gjuqab7bQPHg9WcP1W2NHH9nlEiHpBIGVm09DUTrvGHVr02xthocs057372XUYUbHGhI0lH2I5e1cYFXHVx6zc6a1AZAds2LDQqgHrVV2H+Gq3XS9PRNtEol5rrpFhynPPiMYqO9OxPda1T0SsKcCwW8kNCoUU77GnEt729sUc5XhVIxZK+jxYpWl77w5RLa/T7CtBAXnaDA0WGhbsfFJCZAa7n0evpoo7PNc4IyD9cA0oGzanRa7pccbp5Lw3eOgn3vOtqyJkUPK5YUyP8Lxr3VdS4+FwxM8yQU3JgLP+7/2xlav0twZ4rT4g1PzGAAA", "Galaxite": "data:image/webp;base64,UklGRp4DAABXRUJQVlA4IJIDAACwEACdASpAAEAAPj0aiUOiIYsGAswQAeJZACzsy+I78pygHXX0Y0ecAx3fekJc9j+1rMt/S1zTfIzGRaSdDCYZ7MGKx//S038ssGzrPNf+Dht1M+dZfYkItjJdwiFQqCbeg4fiw58krV+TQlWw9JkGN6t3kOef9M9aMB4ZlcBtRNiCeX42iM9MlTROxBVIAP7/+7MBui4shVqTOPaS9/h6XSXb1CAKKJddQvS4Qd6yGs4qULPx879u/CS33yVMa6pBa7jhGGghW8QBaIro7BZDeHP1YPuKedHE/RjTry9t7SXzidefu7k0ihe8If8JyCLZl6JR1Lcv1xZ/pjtJMRQ46OG6mLCN2mxizpnKatq1X4ryfZPw+78UaXAdCvu+mJhT4L1EG8xSM/+8naF9B2v0illQp1LsTLqZ1JDFoiv74DYQFwqZB+s8CmMxkhkC4cW9OGc/nHUPYbSzzr/bV3EVO3kUutMIf/fxHuSHipLLbas/o7eNZQ2yhjS+wwV4lPvSLrnPR/2dw0r2xYlx305tr+ual717AgYsm3u5KVM31rxXPo2GKJYc8d+E5WYroOyCu583F52Tw7xXhb98+J40Rib5meDULBuPJRymNyYFuNtAfQbcrTDmfw4ulxKSFeF2/OWZqupKsZnuy3PzuZBaoIYbZtu8jkWSWQPCx9XIcOnJc/ZXS7YopG10wOrY3hSBD2Yp9a6ANFVZ//g/c2C/AoqSG8mw3aTe0Ts3dKENgtWCi5HsmMuP6vV5u2L9OMTxHBu1NaC6EHgsUqsKBW4XcyFMW71xwfT3vHBn+N5V48Um6VOgMOgapWRtsIivYXRPZfBN7OEk3r12OZ59Tj9ysCStlUWHy20sirgVCpAh0mX4XBxRt3fju7OXi5qBrS/nDgjTplFKLyL7SvbzsG79mKX4MRqux3RU27syb7gX0jJFh5ezUHhrcCB81ZeAHTc/icMP0DY6ANqXHlnOsv4P5l+0rNxrDvscKUKbjuuDd9A/9lGG7gG0vUu5PNNCPa1rTRIO7NTobG4RBeF4hanH8cnMiH+UFUsLKLhqG/u4cLutXdUx0mL19mBfRTb9HspKZIkeEx9rZcv+Z+5Bc6zTXM1gD6pr5iLcxE0c+TuasQPFQulQWn60APOnThMc2f93yKH353AiReP/q0jFgi3758744pd84zdKLaMyUQQ29jNj4s5Yqv14GPoBFHvyIQAAAA==", "Supermassive Black Hole": "data:image/webp;base64,UklGRo4EAABXRUJQVlA4IIIEAABwFQCdASpAAEAAPj0YiUMiIaEY+q20IAPEsgBOma0je9w8yKtP37ZxzH9pk5zzAOdN5if2g9Xj8QNaA9E3pkLOazk8GfIn8GlWUw8B/wzxeagqaV5srLtk683ivHyyWNuyCh/Ci3DGmTPlWzqsQnLd8b2/EKnXuCtOrgWYQnrjEPMdNvY1/txlisE45v3rfisENBbBsnIsjRxTOjARvmlEbAV4h9XXWTt/pZuG2fPTY8fYFnAA/v/CY3qhEwmjFbJuvC//cIwD8/CVPw76rUBdf6cPpKXQGBFxWjRM/EkNMtKvK0EB979Pnjd9yqD9HGz1Y21wZYaayZTp9CFT/2al0hANcb58lt5XnTUifcEE5m/tyIzttHn7A89Uh00F6IM1NoFpYHk5SeE9hZnC6tjLmtkiX2ODVWv2FkipqerJUR0Y0xWALkbhWtLr1f2eYT/BGh41KNuopUcLMCh6NpJmavJk7O+7b5lei6C+cqweCDY6O0hu2krCWjJ9sXHcjGzZyJKLB5YC3JmO+A9Yoj0uHJJwp9Tmj4dtL2dhcuBYou1Kx+1f4LlVMG1k1pHNr/OMDGJDfqnuVnhvIDJ6caRC3J3KE5DdOL3xF6JuKbPf62DXtCV+HWVFCod6+Sxk+HzMW9+3vsETEBFK3ZPyvflk1SEh54jJbb/xJ+TIOF4eOhqogwtnxpLpsqmTDMkDi8u0RIynHKG0uf+6fA1tHS+lNxeIPxjb9lF5BVDh61YBwrG+qEJOohuFGotb3MX6SfNn+CD9Uiu+H52yz2tt5B+TW0w807vD+ETQ2j7D9qL7x7wpk3rlSvHhabrPUtRA5om7eORkgJ009RUyxb59cNT2/9LWgf2r1oNRN2ZkZVA2N7cCdTfcRt1/Qmq/Frru+qXZEQuYIVaIdBsRP3rvw94hT9E1GQcBL3IHxy52TyegDdy/u/4MY5Ns+FUq+y/0vCYlW68YXvQKPU9iVdCi3oZQXr7BNyCWHJcUrXxWXqogLS5+qn95WQi1beEE0KLvSzWiB3Pr3/t1c2yorbIENJDjh4kqRD9hPUaMYJBZr8nR7Yoms0i/fXGQF2BrTjOLeT+Yv/cJaAtDj3/+UGeole75DybNX0ZRMFQg4BIYcFZKiWh1qvM0+o6yAP8b5ThvgiftvufpvlmBhh9rJmR2T7eZPhBYuT+TK9PYApYhZ2jeYGz942UUgihWP9DOILJWjb4V4jaMaVGw5C/+ylBu/rC3frsD8XE5jBXeYY7Shlb+jqwdwzK81K8JrzFH9IsTsakD9QjDwSJGP547uePlOBJnI+gkTYNF6WW2Rz8p+tXTUb+DZXIjYIzdghBPuSf680B+DtY+9CuouaR5BpAfCfrm9oD1TGv7KAW3UORgIynGIEFRbDMYWuVXwHPct9ahLMRFZV9R8Lo6V391AAPn2AMyhr+fGI9Szx0pDC+s2yiDL1CsLu8Gi/L8ab4VzxIf0cNouh7SigyPecsP25XmHYDf+WbsjaaM7Ts8IxhF3nLFPWgaYuu2Iv9d/hobXrbMuQAAAA==", "Singularity": "data:image/webp;base64,UklGRvYBAABXRUJQVlA4IOoBAAAQDQCdASpAAEAAPj0aikQiIYmGquwQAeJaQC6CDW9/l2Ni1DjZ+vM6u+rS8ozxQD5L0lvJ935FSH3YClteXbbzkL8OMW6BDNThSGAtXDFvdQyoZYvkrqGfmwD2S1YnQY1fE0SbVKtXvH6YpQ1s8iMUwAD+/sEQHmWCB1hzqKZrDgS1TJ95k89i/M0Mho/ScLPoYAUCmsYRq+LZMgoE9JoTuw5GJAFHpAFb2k/DHqxGqW8h3jiH+V4CQv3JJ1Gh5XJv6uIgl8DKCoEBpCKfbNRxk9ouAFixGhyezmvrf21S8dpvEjbYqn35ucUSkVM8bm/bPUcV7HqeuwUOIvgr6nNbctBBeRgbiUGe+sUd5GrxVX7tLN8XVCRNG+TDgji8YtYCo+uA4HgmhIRiiLwCeNYwfjYWrZ/JS06W6RVe0PTjbcjZaJhszTQDozIJmLAyQiaNM9gCCSb0rigk8Ibs1JY6aP+/P0ATMCl9JAXHZi1Qgc7IkVQCWSGdJGJCsTShv2MEtCs4LbGoqkAanSw2cSmB4ZiMStupbCcKJxrPlUd9gPAhX/3LHP7n+QUQi9BbEpirtnq/5wrJmJDV6A0X+mqgxxL4uwchjh+J1Slm7pEptimA/GFxOWH2K/P2ltnB0pDAAXAIsz5fgAAA", "Anti Matter": "data:image/webp;base64,UklGRj4DAABXRUJQVlA4IDIDAAAwEQCdASpAAEAAPj0ai0OiIaEWCV4AIAPEs4BheEBmFHtqXLF/PuGNVcQaKo1jdv9x/Uc5Q8F+crTmAFXLRyNLlR/StvrnomQYiQWdDa5yBQGhYwuU+2q3jrq1nzeTc694WH7PWwwaO35hpwFw93U2WkctBM1f6yBYwNsLzprFyw+Vh5jAzs8fb88wu1NQG1hQMAD+/07pZjLYu6558U8CcL5U9HuKTWPv3iuf1UftAcxprMwGg47zwiTw3vwmKXkrjsIahu/zxS0ruQRkXACh40rr0aAi3VHC+MdsuFNt2z0N4a6z2mvnCjoSBMJ9XvxnpWxmjFO5jYAS3S+ygdMuKkOveMP4BDSH82YMyetnEyDrDsTcp2wv5ccJIcWarIb8mU48U/ZNLqqZkdU5tGUPwuteyEEsXziYBJduch4rkDWZxwxanuqLvPGzQE+NbH8aB9R7oGSOiF5zgEiaoEMaDiU8qdHQB/HhhvJvJ3kR1TqX+E1vH1Qz7QlggpSvenuOVMtaV5mqjNudzK7I3TTkx60j4hJrw+bjW+4u/0Ta8vh4oVrV/r90tgtLvmW4Bvj/GzzwD5ckfHQ9e2fZecbfRerZuO9Mj/d+EEmzr+rDO0QSuWeSO5LIQJVVkcIMUqFNkIAEJqQC77Q7Xji8LR24m9Jn+AnIzKPc0Uae2YWHbChdJA8fJXgkbFYQFr+2A5UBLrYU05TChaRICLCFBCwIi0QHKGbwxP3j6l5om6abECPuzXMf3AJfUVxWJaowrmqCt2Jta0HrfjAeWKNd+PQvuVkUk4ydi58p9uXKBSOv1iYiWaoX6XNnSxe/u1QOLRmu8lcjHnapPO83inMimTNdGnePmkJOO/XoTBrYPLs/GjyHMDNNnG7Uru9WDP1HHP+jAWQbD807gaWRz7Ch4d1/vjtkLTRVM2ZFKDCj+ctVki0D/IMCJkNBEXk6cnfh0/OpviTXlZnt/zM0cVfJin/32PXMgSXBg5LY3dxT4z00JKogMFgHhE32IR6JjXMBOA7i2MqV7TbdybmnscZRtFdr2SBEOhFu8cw8iqAbV4r6FCJMUDbZrhctwb9AGqVAsqPAAA==", "Matter": "data:image/webp;base64,UklGRsYDAABXRUJQVlA4ILoDAAAwEQCdASpAAEAAPj0aikQiIYsErzIQAeJZQDFDEaG/a6WTTU/WCUwZUXTV/3GkBSHhlUKiQPf4bp+s9hiHWoUdjWuRp/YFIVHY+uJMW+mGeckNjCo01E6wMxYdkH31RDB1vtY7vb0mIX5t06wAgDQl2cLNSqW2TmLLx91WtPT0q87Cqyoy72B7/BJWmB+3kW/FaAD+/uv+4W/4/4CYNtfu+u9qAMZIYeb5pZJovWof/m7TL1/0H5Uf34ivtQmShSTwIUKZs/5hruePDaxzbG4RpNfugsNU29gxrW/3gHhJlP+5bl2thm/QYOJ/emPBXWzF5Zfg+e3ie9nxpBvAMomKCx1P8zPbLbNbMR5/Pzi65BOxKqV22piWkkfERmHnp2gRYXdLLJ5Ufn4WgIpFKWUN60fMtRpQo6vI9hLQNaylwwhB0MFfahwycrLaIUuTlRax6AQh4PGRBFgXcm3FBAOFe2Dtk68mS3rJo8L92Tmvq9PwPQmgZ02SV0IWoHke0cPqUWFvKoGhKHMDA269hWYQb0e8dw105ThhKkGg11icQtOL8h7tS/LM/kzsErxP1Bzu5y/oeuYx1LcUUj21ZvuhbQXYykEg/Wr6vFtjMD0Htmz9GacrGq8HOO9nppzQpbGoIFIcbcLrMJGxt1/ikP1rEtMzokkwPz4QV1glu4N1sY7AOYICI1UBodpcgs/sf6mU3LPrMDwIeqaQBzSzKDSfvdUPEaTTX2aWwdSGByFMafzmo05tj21WDl4y8mJ75JVW21I6pFyh6giqLjJLTRM41cqNLbwE9Z1NPs8Pr25HTK2PxTqOu4K4H6ImQwJX29JdlAnuT7440l6nfRgsjXDxN415SLy2yhxjEWUkONdi4jZjR7w0a7ArWatkxqmffqVJ9igsvN1Zy6FDc6zUACxvQyQxP7U4KN7Rt+Mx2tB6fnP9WmFkn6+F0efHDtwvrs46E3GX80g9Wo751KOYqdMJdKu6qzmMcqCJySynlZMz3uShvwN3u8gFLbalrQkI16lFCZ2XBRQBvSaFlBfht6c1NDTfWRnXICUZFsP8CJgUE0oDRca633zaN4/laGxXXvIKeNlXw9jReidulXOEquf0eD9BukszIbN4gggstAqPaBvONsw/l9VAA+nQZ8xanxpxbUShJ9msdggZtb27RgsDhc6Iqe/8UvDDXjr/00bAjIZI+VowdY0nW66rhn/dlPIVtGT3rAP95yAj7jBewzVe/wzVJ/OXIK5bQ9/8Vi4rfxqh43MskB394AA=", "Starite": "data:image/webp;base64,UklGRi4EAABXRUJQVlA4ICIEAADQEQCdASpAAEAAPj0ci0QiIaEVCzS4IAPEsayQJf/QDl3Ng4F/jueTgCMXtInvP5O6Af0Q/NZzHffYNaXrBV9WbSvSntRUV2yaEL7rIIrlStx/MBSJ5t+e6UvR+TM6t2DCG97Rf3W0hggF/3bcUm3FVzaYmIaa4AigX8vRsfkVpBf9akVbnqxP7UpZZKDC7t6nOxBIK+jAAP7xv/0YngvzS0kCDY5NBKdXRJolzfFJ2AK2OAEf16n/sZb8nchN7//uMt+f/I1mmYzL0tJX5eZ49LJmdyNti+sZR1QBWjHcIuOeanlY0YVRCOhBk+163pc63fdM1pztEuKA/aUiP3webYVDGZv6RdAuoxNP8hoE2la+NLmWe+F36hLOU5sSpxA2DeNpyV+kD99sKwVb3dnPSFmvc7wFTe8B9B/pRV2On5L/3/DXgOKYU2rrOR++ZfLMUaOfDv9+ceZf1wlFdMUq8hTW6tSCmW77e4HxuGOe6tL41yyrFDaZ9iPtFdmeX+xNDJxL3/lexK3a9KdpWB0QcncbvN2KDGPo9/95Es3iDD7C+kzR6/x6b06lXB+IndOXPV2qsndq/Vq82AM63zD53E4rD6WHc/PkBDIDG7zsEdQ4KenJHgmc0ayMaZ3TJE42a0MpogQwOHPOpWe8wtKcharZDi9RDO0kKqQNr5O3ka4Lnjg0VxiluXwC3fUrjfiU0wXJF+CitAScTTUZuf+tZ7tw2t6elroP+PHPUec/caowHKeyMsicyTpmWzC/rUxH46AXeLl/rnl5+QClcFcZtLGG3peSmR/5CPzzsL+3rXdKh0WwKjy7q1f5edu77BfA0f3W1eroK+UsmmNuZlDREdEiQJMGLfPzGqJ/5mrl0DegTR4NfXRBBhPodg50T297nxemX2ZHPg5vH62nNvInZqkLgMu8AnUx7YIOgdYKJmZiQShApcylGzrFVe9W1lkhB4lwpFjaZf55QvwRc1Y6SSbP5vjgZyfTe7dTFm2Ka53FtmHmDpATl47iqR1M3bbvJpbug//Jbwhn+kntv+5GqBgXMjWxP1stMcDFicnXc1qFs9e9EQj34JGp6w+mlERq9Ckie4j7xmztUCCVVXjU1zkJbrHLaU8GZZ/LDVxhHIZrQh/lqw2kge0cJtEvFDrNBYeG3yjPkv3kmR+l50yuas9hymIhm9r4GI3K8IXspBTjNEy8jDqXl0CX8cGOmyoLXdAnd8x0nAMYp3XQ1Rs7gfQSLLj+xe8P8Gvy5yOoIB8LGNy2vcbIh2h7X5RFoj/P/GA7E88H/yTKBKDvtxzazP+yrtoK/GSPtb4uriIzlyRtzt9uRpo2cZMJPxPF3XFv7rDl7/qBG4JcG0vKTk6vZzsd6FWdH78HVjyKXvg8SybzLFzaLNQQBdgKDa4AWQAAAA==", "Abyss Medallion I": "data:image/webp;base64,UklGRroCAABXRUJQVlA4IK4CAADQDgCdASpAAEAAPj0YikOiIaEUCgdUIAPEs4BgBs98v3NH0Pa6PfqoREgA/eBdhheR8Om1K/oVxeFvIVZyFxk5UrLU7DWWYFsEBR/rTsKeCtCq/OMIvO9Yi1tsCBY6q581Xru437rV/lLSH6jNu4k5gxxqfzugce6ZKy2R/hdAAP7/uaNZRURep2hG3o+tOTw8b1K6mGJCKT06yU16m9DG+pX60KCH77Juv3h7egT/tfYLIkrINBmTaLZlpErQJEeQCCcEY5ymYfltH7k+t21lAulwASH9FyKPNI+4yBk3d1kiuF/iI2H8sQ48bU9+Wg+Kf0dvD+UBSoaCr9ddv9bVXF4KP5kW8pMWlXCIYD2rSWFLobipDuTmmsjT8l0bgDAqohgkqzEyw2Qv2KixS86UWbK/HO4UNzc+Dq7A3y1/vvkTxr41WoF7MvNWvMIuelFUwJB9J/8xJW/p1GXbHp/GHTc/n55BtUbEy71y3g1Slp9ZQ5MKx5nd1lWJUtLkzfrMbu9lMze+J2e15acha2LrtRaicmqDVQJn1ZGUujzkIVCu2HiGW/AnTyOQ7saxHf2oqvq9fBGRhxac9//Mfstgdo8wNVfwwILOnKE7/cK8XJkKIM6CJQReK825HZZT18p94nImDCt2j4vlvEXuqeH0W9CSf9Xyy9OjuAJrJeZwNrtx1btK6XPHGjkZcX/XuZNcTHWNLEGGNBPZZ+iRboOnkuxbSprStipl5bDhWtoG3AIHBipKwjyJFuwoIA4r4bvazQm3RMpy2jct+ZNKpi8oP23Te7RHAohXKGYIdk/FRCHePFk7x4q8O41OjZRRwGmEtEed8PnX7ch5BvfdsmCTutowYGETBKzfUYHVIkrpD1nnoeyUlc8dx4akARPk28uOvmlG+Q7tP2id8PCwAA==", "Abyss Medallion II": "data:image/webp;base64,UklGRjQEAABXRUJQVlA4ICgEAABQEwCdASpAAEAAPjkWh0MiIQ39VwAQAcJQBTpsbpjwnzJ8DCq/p8cbcBeYD9TcmnlEumHzBgr2hbNa+tzHXgS8VtaCoj65qNecEO9ZpySQCToiXwOfj1oKQDX2K2o6SpEjpIKzRPfxHRvNjLMTATmIijikUGwBgCcakYRAi13DYFYVe2M5QN1S48PqGrGqX5ax5iQPge8jt/hXV5un5SMcqHxAAP7//cF/DaG1IvAnj+2i+GHafkLd6CaU8Xj0pu9KtFVqPPw9XMMhxzOsHlFGouPaDp8HuJbb3WYnSuRJPinmqv3HZBBZth4b211tw5y0jZyHGTZl3ii9B0Zpyz2KUCx16ZgV2lr/iippCueRYLecJbHzq5bTUoaPIcNPa0XJXkxLmlUYdaX5TIAe0hyVUBt2jKt9WzLltZFSgroIIEOciRxPrNXKbVkjv3cenkZwEZk6oB6Z6/wxFoWoKgXKqGkrm7R+tYVykV0oBR2E/sqCshg2g6X6s6pD2I6WfvZvz6/5b8hKp8NPBAFmInWNUWMBdoGzl0JAauUy76iE7BsmYvK2gGNFvqj0YwSWzH401oVmLQHa35do6Ltybryq/OlOWrf40Wp2Up3Xw1730osaT94BWBMnL/ZsoXlK1uP+vGOu8Zu0dKCz8FYAc2lyJT9cDCsE/4lTbF8/h3Elpxr0jlNmiUudpFSs/+Np4UDEWapDkW5ZA+YdC89XOSdNCvNgxLWHOT/jYtbam/vpAatksKFG8YzRnY6YctkeeHjvrSupqaC0aC02AbT1DmWcG9ljDgWmX0FqhntagQsB8rsiOO86oF2fIrjoqS6UjZolsxcrkD00NuZ+Wbs9craBZJMQ87rEP63s5KoqrsfaZmMzMUXfEMQJ9w8i27CWv6z8nkYBNvjJMfn8zOots4d3MzIj6TGqWnurQQSrpdIh2VhgAbiG+ho6slMH6XSqYstU+41Qvfm3vsJT9OC0yZ8mqqfdmTlIZUonBY1VdK/0/8DxU3bYSfjtZcbXjuE0jZN0lZeZ6Jqqbcs7Hw9pLcNhpCcddFA9Hm4NHRrG3eH/o/z2N7XKxhoLwR0CnA4ZtRLVc35g5uzWCBvqieY2B83e0hYd3uSucd/lA2Nhu0n+2OlaOgSoLc504DAYpTYdNPdJyXPiDnBb+atwt5BDSNT4kISh7utKkdB8/hUrk2V38Y3aS74scvfRTp+DktSV8Wn6X54uwv3Xb/zVXWL7fZs7zVZjQLuX3u4JghUyVHVz0f7Gar2UXzzgCAMjK19oi7fcohPzS0WVKit5B/+FZ2abAnk9P+Z+F8azJsgDRq2ZacBD4sCUFI8heGbSHXMKga/Lt//lldpbXwd7iEXVCyU+vYUQ33ytF5ypjPYU8vUP7k5DL//EMrXm2oKAL8hgUbikS+8Q4SQAAA==", "Abyss Medallion III": "data:image/webp;base64,UklGRkoEAABXRUJQVlA4ID4EAABwFACdASpAAEAAPjkWh0MiIQ39AwAQAcJYgCdMtB8r895oFcbo8VCHjt9dDA6rHehrM7af91mcl8H5yfo/aFRQfn/RjiJC8a+rCPzW+1R6Of3BNTGOZBvtwZ7A2doZmuZkc5mF6bt8UceHxurxRIX+adggjE5MPIRmjkvwGRXlazc0Bq3qIdle2oFm1htN43Qz135OEASSLAG6u+twMANXp6IVR/wTl0Z7hrAAAP7/vb86BWlwsz5UQquowFTdxCcUJCxme/x37Bjoad0FrnYof0oRcGEIpbqR7tj2Grv2W7mDS6K/ns91aeRttLHq9gJJnWV0LMNxDN2B6p1QfXJ7Pd2P3BpukEMxbMs+Iu6sC4gE0jpuXkWZGzpRyHAXfXY9DbaXmU4QPkQ1xucQ60+PDGwHtf8mFGzVjj6V0VVGqim7IKInhS/t1Uvl2b1jzbN4HwnO4+9c7wqPwO6ZrogFh1Mg4WfmSI66GmOz7w539FECA6nSGQTTB67uur3FtsGBoTFqn1eyT+zWOSzNq/FuZUE+A0LGJPOAS6HoHGsMFqxK40ow7XLwU8Nw7hm2YhO0Ylka7i4nvgqNgWgHiBCiiW/1MMMojfgdGayWVcCM3TWvEeLmKPQ9eL3n+57GrmzaWvFG9rVxKkIcVUJOgRQThEo1kUzP8KGuaNs1UEKiavj6CozUo+2I6paTmKVlfa6wYgS//VYZQx8Nza3mw9GuKGP5e/czO+ffIFV224qFJTXjTv3q5aDIQVCxzmgACCKFyWtYLOJgkNSP8n5W/8vqc8LrZdK2z43DWvEdMDskHYCEY9rinJ6VviLQboEYiTsZNXvyJ3Cq3zFQ1Hc3oGEfunTSSZRhXokdA21SNU1APmOsxrjezLaK5MD5WQ2rlQAd36e7zJ8w48RDWIoKBnTVoKUbYekIoCwaUyGQVHEYHSrgIKkHbPbt9xU5oUt9iM83b8uOOujwqZ+MVC2XdLuy8Fso8nE3UuxoByh+Mpuwr3ZcKERkbLJ7zgTvM003rNMPQc9TQkVmqvJHA1Se8VO88LkoYPZzmF7G1ZqO12Fg7QJyVPgMHgHshzfV70SHEEodU3fVDgkVui3m1DfvfiYE9w0aONxsKH/nmjCeHfeDT4ggfi9aqmHiOzCDX6P3Zw7yPX/7HZL70agf5fOI+jnqyVdotKam0i/98pSzx+bdsk/PGuKDBp9WeW9DvEW3jNDYv9Cfit+Sw/9y37QuGOfva9v0/DUf8ONVCIMc3zu9XT5TrECDdg/utp2UYfBhjPDMB6IhpHuqf2gRl3cGB2lBxCWeyOvwDp+hLp2z8Lw3QT2R7YbDt/CCvqpguyqK/GFPOd5QYgxajbgOkmYtB1aRKulK0/nMMfyTzVlpxP09ZvdQOqjWTpt6q3plObMW6Rhryg3Ee69R46glxX67MHFvYrhni8AsnSctX52gAAA=", "Abyss Medallion IV": "data:image/webp;base64,UklGRqYDAABXRUJQVlA4IJoDAADQEgCdASpAAEAAPj0ciUMiIaEYDfyAIAPEsgBOnKCp3yl/HeaBYn8luaRaIb323cAvch70VvSVnotSfOihFB/eJuxbdVA8+ajLRiiAdxaBqEjl5sxJM6qnTSG+C6ESqR496pQBmbJlbXR+QeyN3Pe4he2VrHxNZ3yogzoPCpPIv0NrxV4sa8DGeWnVg7T7qiXhZovTdjNHDLjvSMGfcQAA/v8if1quNeXFlLkI7Rx1zpzBHqR6NbaGYNMLLrUbvw5TNelJXnwMf+tpOxh0/vTWdoeJyUFHX0M3+1CwyFwcQUCj/UdTVoBzSpQ1St/374tENR7FLJ3Oaf3XD7Nr/ylsiwT243j2AB/sQrzywnIsjzbR7AVkIt6JgSaOfitf/LTvWrd+rMPUDvXlkdUq/KB+bv6rO7oJZcbXI5EoOSS4D1Rip6NrURUyZ3JaE3abHVZJVhrfeC+iM5B4j6F9DbicVw36GP+hYpcGJCy49hML+staH1dpD+eqJTBtNadbQdl26oSmEPL1We09OC6ccZJ/B38l+mUuHiZ9gb4rZ5SCXA49SSgsdA08Loew78b711s60TKYehtAGm5LUTwg9FHiugXquQGF8HXpUx4qpnhOlYrTOW5Xfz+Ate+FkElrz064hrW+xmd2y2ZqchgzXXc+zFDXkomINRLGguAghLPY7PsZTsNDZV8SyVyxE5cFVx2rNkLktD7MvcF0bhU8WLUvRY/rg+01f7c43mFR4JkAVVkdVrbwJ6oIQ1V/yhb9GKwHAIy5b3jLjuZfrd0rAqr3LdWzNi5Dlou1RL4HOuzI/UoZR9jLCLsH/F9GDYFetRaUJBDHQ7Y+vASKDqEQIbVWO6Q6xkDzZroztOzbz8GPgHM8Wis2VHkuYBpSOYBWzApzKU4EBuMnYddXjarbTQaSmMff3Y87bN63ntZSaNvEMcghc4ypwD4+fJmhVi5f8DZjVi6GiKaFm9jq5hyY5XW1pq1ozDG2Y3yig1Yk48K6B2NpI0POoNFkESDMryzFhIKwAR+NbHsIUxw6ZpqOl41j6a+OqXw5vMfePm8lI/LCA9xUK2s8j15SrG6TxeY0MEIVMB+AHGkTtSB8TpeX/PgCAW546qUwYMu8ghHxeThxZ0PkXJ0ZTtSBkKiQwp4FZMMXwVE4187D8gq3zQphHs9ruPE39qja3pzLrNZfosayujdoeLJOTQizLi3aCFx3I4r7Aj17JcWmAAAA", "Abyss Medallion V": "data:image/webp;base64,UklGRoYCAABXRUJQVlA4IHoCAAAQDgCdASpAAEAAPj0YiUMiIaEZ/ZwAIAPEoAnTLHCHlCvxwJ4Ku2V54YEJ9Yvb0gW0nOwdACEVoxj/D71E730FT9yYrCDyltdtK1w2FMAUfydFvtFD3K5R8pVDErj8zssvfm4cHMh8WcF+nKoa4fC+xvcES1QUAMKAAP7+/UW+054I+wAW/5KE17m3wgNVxaVNWSW9ERGv5P8hsP3MWEKf8EWpSiyyvNXiEsh13jIltjeoVxcT4igVXWnvAp/Ckuqb5V2y4sKwQswahC3PXuNaPG6o4kB6qE+kQ7vQq/F91WZjO7AiBoYhnZk7+abKsSIJBmk5fCyJ5ql1oT1OtKMP1kjFU3rYzbSh/jQHKin0YMJYBDT6ZUT4VS7zaWeEypV7SSm5pPapj7lF+iceEVdP6muTDwtEHtWoizaPg1sjUEC5utCXKRB+dPXu8R8QE4DsN9liihOKxe4ug6fpEUhnDukZzzEHaeZl9wQfSjZ+ZEWoDlLQsWlps6btFl4a7vFV9N5toUPuSVkJFwwCL/fpdlpcguCKVKAdhNBGWbs7GRKgHHd2nFsIhOUawp203eKQZgvdVU+YUr8umuBdT6c3bBkVGfhHBnPB0WvxuZ02eegMQOixkzqV+ZBuHG6lev74sb4I9JDE0F1/GakzbTlPsstidFnc/1iYv5jGzXiuz1rk7ZymLaslvDp9G3FWZ2TdMLN1CHDuiiOoaubA3/U1xfJAIcqdRNJCMkOQftLWgsY4decBkls0mv4AxnqUk6QKcy3wAewJuNl8ACBsV1DRsYcQiIxUXpT/gtYxrg1ffmGw8NBvN8WQ4DHDgL2dfLbQalA+0IoW0YAA", "Quartz": "data:image/webp;base64,UklGRtYAAABXRUJQVlA4IMoAAADwBACdASocABwAPjkWiUMiISEYBgAgA4SgC+eoAImgHS5voIrR/DeLrE8h2l/11YQA/v/2d/YfX5C5km63nHqMQ17u7Vn/5oz+ZAi7K6xxWe67E8drDheudciLYit2c6kYBOwOD8Mz/H8rHMdUoztvKePvtJHcijeMdGOMBUrDl3+dkbUORtRJCGXAItVVV5Oq1ieOTnQmwfB7v/+Kb/dlk/F7bwhMA9yfTQ4bqueA6I/n4s8mEtavtiGFAUGm0bU2n3dF88v+AAAA", "Topaz": "data:image/webp;base64,UklGRsAAAABXRUJQVlA4ILQAAABQBQCdASocABwAPj0WiUMiISEb+qwAIAPEoAtRrs4rAYv+n55XWpz+T3HtFiJPhm18HuAA/v+xC4/zf8Td04fkWz435YtZwJYb81C//pNS49X978wH+1/tyVFOxskneDHsxTG2C6oXasd6rnWDxro/T2yF7ScTNGGZNCGXdhmu+eqjlyaz/J9EjO7npUxldO5697ASrzG7lBeOHE8fhbU55snnh0DQgZbq4Y7jFiFL58jS4AA=", "Amethyst": "data:image/webp;base64,UklGRsoAAABXRUJQVlA4IL4AAABwBACdASocABwAPj0YiUMiIaEYDAYAIAPEoAvdBfnnoHgPX2rRRg1g016QAAD+/quxEKW4AXtZJCD5G/qKfM78OsVKy8Bz4JSGyCq9/+93aMR+5D1iMhTE4BmdXoO2KLUqdMmxpyMhzdm/zg2//iY2Aj/+hJ95eiM122D7jgIO2dkVm/UIXkuvltgHQSwuGbSnRMLNQPz5bxD/NX4VG//lAf+//tdWK1xM2wg216GE0AFTUi5XjKA+cnjFrTQA", "Emerald": "data:image/webp;base64,UklGRrwAAABXRUJQVlA4ILAAAABwBQCdASocABwAPjUUiEMiISEb9AAgA0SxgFt9ez48HyjbCcaelx8aa07Jk/oYr9NGvuCAAP7/ZEVeYthzGTgHI2INKoOOwv6H0IStiWf1TpLwvnms7uPqcc+prHooIsNTvbu2nGG2w2i6ncwrQUG7hqE6z1uBVZaXCjqYOccJhHndhi09UGJ+JhwLVRQMsjMN6cPfyGe3fMtM/xNWI3nH6SJW3/39N1+rUHltBSAAAA==", "Cuprite": "data:image/webp;base64,UklGRq4AAABXRUJQVlA4IKIAAAAQBQCdASocABwAPjkUiEMiISEb/VQAIAOEsoBYdiu4AFm8qaN7mFiNYAyKCOMcV1lAAP7/2LLpsVDomCIJonNCrrmRST44aT273ICNBXTXWdaq93JQKUySWH9Mc/bf1LIv9uE/S1OccYKWfJCtOUgvh3oTB3ewDxBQ2G0wBhmYgYUXGizPtC87/pBw2mPQfF//j3YxfwxGwdoNA5SyLwGcAAA=", "Sapphire": "data:image/webp;base64,UklGRrgAAABXRUJQVlA4IKwAAADwBACdASocABwAPjkWiUMiISEYBgAgA4SxAFSIwAEEzUhF5vnBf2iG8OzeYDJRYQAA/v6rvNel81Pk0JTdTzFeHviMQ/+Yu4dKPqtqhvKM90DLTya50vwSut0aDrmnSIdu3eCcoTx/48mxx/0j4ClXc5KevB1y0g/KX9qyPY/ubEWneGoIYYrNHZrYoEWFUxdmenD+eQ3OlFzTUujh03uA3FMx9zePHg01gAAA", "Obsidian": "data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAADwBACdASocABwAPjkUiUMiISEb/VQAIAOEoAuwBXcAD664wUMIURtRSzx2xUkEKAAA/v/Yuo4khy3kOvpXu2XZR4nqhXDN4rmsFW4d/ApbC4DppFJAFot7nQZWeQdms9avL+qdPAOAXufcvnMZG53/eWm/1rGtAgqs/XfXookJ4YAlaWOhsINdjt7gIHc8cQZ5bfeoXAA=", "Rivalite": "data:image/webp;base64,UklGRr4AAABXRUJQVlA4ILIAAACQBACdASocABwAPjUUiEMiISEb9AAgA0SygFt9b4JwCL6QHrk+pp0UaofBUlAA/v9whe0VjWWOtfoJrpT5rzV1ebq0zHb0LWKyBSFYP8iZ5C711MopnYPZkxkJpjFaFrsK0AL4V88HFrPNVo59ux8ABol4usmAfiNboLfSRnDlgzLb5LbXVvtGsKrg3g5AEkLVnRcPjhz+DvrRtAo+FRRtreCTLTM0/0UMfhcUMOxCLgAA", "Diamond": "data:image/webp;base64,UklGRsgAAABXRUJQVlA4ILwAAAAwBQCdASocABwAPj0aikOiIaEYDAQAIAPEsQBfO9eC0tbiVlPnfycrFkRMGbzWCF10ngD+//5l4ijNqesejS8T6nyvW9EP+eXrNK3TP5DZYSc5udI9zEzOCPwl+Lpz5iXP3H8Ks3sXdLOZPdli7ZkIcmt0Mj/Xsr2YR3dvrWmP1YeaQnI/+Wwrfsf7HiMK+KeaFi13XXli4n4AJjOqzSTKu0fDROFRwDPQ+TdYzVY9dcVeery/lF84PwJIAA==", "Fireite": "data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAACwBACdASocABwAPj0WikMiISEYDAYAIAPEoAqSHAPxAAicsCYDX/JU/8rzJhQAAP7+fQQcNyWUsA9Gy/CYBm12uzmbd2zWzgAXTAdRtWQonWyBTVjwIpCBfHsOPNmWWbiJivSXlpKjfntm9aX/Zu7/da+nX1I8Mv+so1tj39hNGHYQ8F6dDoJmiwKSPXi35QkPTi2Ad1IzOkgqWQAAAA==", "Uranium": "data:image/webp;base64,UklGRtYAAABXRUJQVlA4IMoAAACwBQCdASocABwAPj0WikMiISEYDAYAIAPEoArDLqYQASiVZgv2c3ppP/2dTa3+XokFQxpD9HAA/v/Sqlw34esYU/48dwTsOI0GLmbV8aSEOlfv32iEzkI6HZgqzGA5APLOHboUMciKfPXh654CHB6eCxI+KUlzYQB6bkPc0dxGNgc8tMXhEKHfEBz70Cn99EH4A55GL4tz04SkrpFJUidrXbjXQVWLisEEnxa77qKzmeYPOo+jxLaASH5UwqwQd1Mg9/MJpjm4SAAA"};
+    const DEFAULT_RECIPES = [
+      { id: 'arcane_crystal', tab: 'forgotten', name: 'Arcane Crystal', rarity: 'MYTHIC', mult: '9x Multiplier', time: 300, gold: 15000, color: '#e2e8f0', shape: 'cluster', verified: true, note: '3x Rainbow Crystal ve $15,000 Gold ile üretilir.', ingredients: [{ name: 'Rainbow Crystal', qty: 3 }] },
+      { id: 'darkryte', tab: 'forgotten', name: 'Darkryte', rarity: 'MYTHIC', mult: '6.3x Multiplier', time: 60, gold: 500, color: '#3f3f46', shape: 'rock', verified: true, note: '1x Demonite + 1x Magmaite ve $500 Gold.', ingredients: [{ name: 'Demonite', qty: 1 }, { name: 'Magmaite', qty: 1 }] },
+      { id: 'demonite', tab: 'forgotten', name: 'Demonite', rarity: 'MYTHIC', mult: '5.5x Multiplier', time: 60, gold: 400, color: '#dc2626', shape: 'spikes', verified: true, note: '1x Fireite + 1x Magmaite + 1x Uranium ve $400 Gold.', ingredients: [{ name: 'Fireite', qty: 1 }, { name: 'Magmaite', qty: 1 }, { name: 'Uranium', qty: 1 }] },
+      { id: 'rainbow_crystal', tab: 'forgotten', name: 'Rainbow Crystal', rarity: 'LEGENDARY', mult: '5.25x Multiplier', time: 20, gold: 5000, color: '#ec4899', shape: 'shard', verified: true, note: '3x Blue + 3x Crimson + 3x Green Crystal ve $5,000 Gold.', ingredients: [{ name: 'Blue Crystal', qty: 3 }, { name: 'Crimson Crystal', qty: 3 }, { name: 'Green Crystal', qty: 3 }] },
+      { id: 'magmaite', tab: 'forgotten', name: 'Magmaite', rarity: 'LEGENDARY', mult: '5x Multiplier', time: 20, gold: 225, color: '#f97316', shape: 'orb', verified: true, note: '1x Fireite + 3x Obsidian ve $225 Gold.', ingredients: [{ name: 'Fireite', qty: 1 }, { name: 'Obsidian', qty: 3 }] },
+      { id: 'lightite', tab: 'forgotten', name: 'Lightite', rarity: 'LEGENDARY', mult: '4.6x Multiplier', time: 20, gold: 250, color: '#7dd3fc', shape: 'crystal', verified: true, note: '2x Diamond + 1x Eye Ore + 2x Mythril ve $250 Gold.', ingredients: [{ name: 'Diamond', qty: 2 }, { name: 'Eye Ore', qty: 1 }, { name: 'Mythril', qty: 2 }] },
+      { id: 'eye_ore', tab: 'forgotten', name: 'Eye Ore', rarity: 'LEGENDARY', mult: '4x Multiplier', time: 20, gold: 150, color: '#ea580c', shape: 'eye', verified: true, note: '2x Cuprite + 1x Rivalite ve $150 Gold.', ingredients: [{ name: 'Cuprite', qty: 2 }, { name: 'Rivalite', qty: 1 }] },
+      { id: 'mythril', tab: 'forgotten', name: 'Mythril', rarity: 'LEGENDARY', mult: '3.5x Multiplier', time: 20, gold: 125, color: '#9333ea', shape: 'ore', verified: true, note: '1x Obsidian + 1x Rivalite ve $125 Gold.', ingredients: [{ name: 'Obsidian', qty: 1 }, { name: 'Rivalite', qty: 1 }] },
+      { id: 'blue_crystal', tab: 'forgotten', name: 'Blue Crystal', rarity: 'EPIC', mult: '3.4x Multiplier', time: 5, gold: 80, color: '#38bdf8', shape: 'shard', verified: true, note: '3x Quartz + 2x Sapphire ve $80 Gold.', ingredients: [{ name: 'Quartz', qty: 3 }, { name: 'Sapphire', qty: 2 }] },
+      { id: 'crimson_crystal', tab: 'forgotten', name: 'Crimson Crystal', rarity: 'EPIC', mult: '3.3x Multiplier', time: 5, gold: 100, color: '#ef4444', shape: 'shard', verified: true, note: '1x Cuprite + 3x Quartz ve $100 Gold.', ingredients: [{ name: 'Cuprite', qty: 1 }, { name: 'Quartz', qty: 3 }] },
+      { id: 'green_crystal', tab: 'forgotten', name: 'Green Crystal', rarity: 'EPIC', mult: '3.2x Multiplier', time: 5, gold: 90, color: '#22c55e', shape: 'shard', verified: true, note: '2x Emerald + 3x Quartz ve $90 Gold.', ingredients: [{ name: 'Emerald', qty: 2 }, { name: 'Quartz', qty: 3 }] },
+      { id: 'magenta_crystal', tab: 'forgotten', name: 'Magenta Crystal', rarity: 'EPIC', mult: '3.1x Multiplier', time: 5, gold: 95, color: '#a855f7', shape: 'shard', verified: true, note: '3x Amethyst + 3x Quartz ve $95 Gold.', ingredients: [{ name: 'Amethyst', qty: 3 }, { name: 'Quartz', qty: 3 }] },
+      { id: 'orange_crystal', tab: 'forgotten', name: 'Orange Crystal', rarity: 'EPIC', mult: '3x Multiplier', time: 5, gold: 85, color: '#f59e0b', shape: 'shard', verified: true, note: '3x Quartz + 3x Topaz ve $85 Gold.', ingredients: [{ name: 'Quartz', qty: 3 }, { name: 'Topaz', qty: 3 }] },
+
+      { id: 'gargantuan', tab: 'frostspire', name: 'Gargantuan', rarity: 'DIVINE', mult: '15x Multiplier', time: 900, gold: 40000, color: '#facc15', shape: 'orb', verified: true, note: '15x Multiplier; Darkryte + Heavenite + Suryafal.', ingredients: [{ name: 'Darkryte', qty: 7 }, { name: 'Heavenite', qty: 1 }, { name: 'Suryafal', qty: 5 }] },
+      { id: 'heavenite', tab: 'frostspire', name: 'Heavenite', rarity: 'DIVINE', mult: '13.7x Multiplier', time: 300, gold: 25000, color: '#fde047', shape: 'cluster', verified: true, note: '13.7x Multiplier; Arcane Crystal + Etherealite + Suryafal.', ingredients: [{ name: 'Arcane Crystal', qty: 2 }, { name: 'Etherealite', qty: 7 }, { name: 'Suryafal', qty: 3 }] },
+      { id: 'stolen_heart', tab: 'frostspire', name: 'Stolen Heart', rarity: 'DIVINE', mult: '12.5x Multiplier', time: 180, gold: 15000, color: '#ef4444', shape: 'orb', verified: true, note: '12.5x Multiplier; Arcane Crystal + Golem Heart.', ingredients: [{ name: 'Arcane Crystal', qty: 1 }, { name: 'Golem Heart', qty: 3 }] },
+      { id: 'heart_of_the_island', tab: 'frostspire', name: 'Heart Of The Island', rarity: 'RELIC', mult: '13x Multiplier', time: 300, gold: 25000, color: '#f43f5e', shape: 'cluster', verified: true, note: '13x Multiplier; Duranite + Gulabite + Stolen Heart.', ingredients: [{ name: 'Duranite', qty: 5 }, { name: 'Gulabite', qty: 3 }, { name: 'Stolen Heart', qty: 2 }] },
+      { id: 'suryafal', tab: 'frostspire', name: 'Suryafal', rarity: 'RELIC', mult: '11.5x Multiplier', time: 120, gold: 5000, color: '#f97316', shape: 'spikes', verified: true, note: '11.5x Multiplier; Etherealite + Fireite + Orange Crystal.', ingredients: [{ name: 'Etherealite', qty: 1 }, { name: 'Fireite', qty: 5 }, { name: 'Orange Crystal', qty: 3 }] },
+      { id: 'duranite', tab: 'frostspire', name: 'Duranite', rarity: 'MYTHIC', mult: '9x Multiplier', time: 60, gold: 3000, color: '#22c55e', shape: 'orb', verified: true, note: '9x Multiplier; 2x Etherealite.', ingredients: [{ name: 'Etherealite', qty: 2 }] },
+      { id: 'etherealite', tab: 'frostspire', name: 'Etherealite', rarity: 'MYTHIC', mult: '8.5x Multiplier', time: 60, gold: 2500, color: '#c4b5fd', shape: 'cluster', verified: true, note: '8.5x Multiplier; Demonite + Iceite + Rainbow Crystal.', ingredients: [{ name: 'Demonite', qty: 1 }, { name: 'Iceite', qty: 1 }, { name: 'Rainbow Crystal', qty: 1 }] },
+      { id: 'iceite', tab: 'frostspire', name: 'Iceite', rarity: 'MYTHIC', mult: '8x Multiplier', time: 60, gold: 1000, color: '#67e8f9', shape: 'crystal', verified: true, note: '8x Multiplier; Blue Crystal + Snowite.', ingredients: [{ name: 'Blue Crystal', qty: 2 }, { name: 'Snowite', qty: 2 }] },
+      { id: 'voidstar', tab: 'frostspire', name: 'Voidstar', rarity: 'LEGENDARY', mult: '7.5x Multiplier', time: 20, gold: 2000, color: '#a855f7', shape: 'cluster', verified: true, note: '7.5x Multiplier; 2x Mythril + 2x Voidfractal.', ingredients: [{ name: 'Mythril', qty: 2 }, { name: 'Voidfractal', qty: 2 }] },
+      { id: 'snowite', tab: 'frostspire', name: 'Snowite', rarity: 'LEGENDARY', mult: '6x Multiplier', time: 20, gold: 400, color: '#e0f2fe', shape: 'shard', verified: true, note: '6x Multiplier; 1x Blue Crystal + 2x Diamond + 3x Sapphire.', ingredients: [{ name: 'Blue Crystal', qty: 1 }, { name: 'Diamond', qty: 2 }, { name: 'Sapphire', qty: 3 }] },
+      { id: 'velchire', tab: 'frostspire', name: 'Velchire', rarity: 'LEGENDARY', mult: '4.7x Multiplier', time: 20, gold: 300, color: '#a3e635', shape: 'ore', verified: true, note: '4.7x Multiplier; 1x Aetherit + 1x Lightite.', ingredients: [{ name: 'Aetherit', qty: 1 }, { name: 'Lightite', qty: 1 }] },
+      { id: 'aetherit', tab: 'frostspire', name: 'Aetherit', rarity: 'RARE', mult: '2.55x Multiplier', time: 2, gold: 50, color: '#94a3b8', shape: 'shard', verified: true, note: '2.55x Multiplier; 1x Pumice + 2x Tungsten.', ingredients: [{ name: 'Pumice', qty: 1 }, { name: 'Tungsten', qty: 2 }] },
+
+      { id: 'yinyang', tab: 'sakura', name: 'Yin-Yang', rarity: 'DIVINE', mult: '13.5x Multiplier', time: 300, gold: 5000, color: '#f8fafc', shape: 'orb', verified: true, note: '13.5x Multiplier; 1x Yang + 1x Yin.', ingredients: [{ name: 'Yang', qty: 1 }, { name: 'Yin', qty: 1 }] },
+      { id: 'wolfarite', tab: 'sakura', name: 'Wolfarite', rarity: 'EXOTIC', mult: '15.48x Multiplier', time: 240, gold: 4200, color: '#94a3b8', shape: 'spikes', verified: true, note: '15.48x Multiplier; Kokorite + Lgarite + Onite.', ingredients: [{ name: 'Kokorite', qty: 3 }, { name: 'Lgarite', qty: 3 }, { name: 'Onite', qty: 3 }] },
+      { id: 'sentira', tab: 'sakura', name: 'Sentira', rarity: 'RELIC', mult: '16.3x Multiplier', time: 300, gold: 4500, color: '#e11d48', shape: 'cluster', verified: true, note: '16.3x Multiplier; Fruite + Heavenly Orb + Meteorite.', ingredients: [{ name: 'Fruite', qty: 3 }, { name: 'Heavenly Orb', qty: 2 }, { name: 'Meteorite', qty: 3 }] },
+      { id: 'heavenly_orb', tab: 'sakura', name: 'Heavenly Orb', rarity: 'MYTHIC', mult: '15.15x Multiplier', time: 60, gold: 10000, color: '#38bdf8', shape: 'orb', verified: true, note: '15.15x Multiplier; Azuryxite + Sanctis + Zenstone.', ingredients: [{ name: 'Azuryxite', qty: 2 }, { name: 'Sanctis', qty: 5 }, { name: 'Zenstone', qty: 2 }] },
+      { id: 'meteorite', tab: 'sakura', name: 'Meteorite', rarity: 'MYTHIC', mult: '14.44x Multiplier', time: 60, gold: 10000, color: '#f97316', shape: 'rock', verified: true, note: '14.44x Multiplier; Heat Steel + Sealed Curse + Sun Stone.', ingredients: [{ name: 'Heat Steel', qty: 5 }, { name: 'Sealed Curse', qty: 3 }, { name: 'Sun Stone', qty: 2 }] },
+      { id: 'sakurite', tab: 'sakura', name: 'Sakurite', rarity: 'MYTHIC', mult: '14.2x Multiplier', time: 180, gold: 3800, color: '#e879f9', shape: 'cluster', verified: true, note: '14.2x Multiplier; 1x Kyomutite + 1x Sakuranite.', ingredients: [{ name: 'Kyomutite', qty: 1 }, { name: 'Sakuranite', qty: 1 }] },
+      { id: 'takenokoishi', tab: 'sakura', name: 'Takenokoishi', rarity: 'LEGENDARY', mult: '13.75x Multiplier', time: 180, gold: 3500, color: '#22c55e', shape: 'shard', verified: true, note: '13.75x Multiplier; 10x Earthite + 7x Wraith + 5x Zenstone.', ingredients: [{ name: 'Earthite', qty: 10 }, { name: 'Wraith', qty: 7 }, { name: 'Zenstone', qty: 5 }] },
+      { id: 'azuryxite', tab: 'sakura', name: 'Azuryxite', rarity: 'LEGENDARY', mult: '13x Multiplier', time: 20, gold: 2500, color: '#0ea5e9', shape: 'cluster', verified: true, note: '13x Multiplier; Cyanite Jade + Frost Fossil + Heat Steel.', ingredients: [{ name: 'Cyanite Jade', qty: 1 }, { name: 'Frost Fossil', qty: 3 }, { name: 'Heat Steel', qty: 2 }] },
+      { id: 'onyx', tab: 'sakura', name: 'Onyx', rarity: 'LEGENDARY', mult: '10x Multiplier', time: 20, gold: 2500, color: '#94a3b8', shape: 'rock', verified: true, note: '10x Multiplier; Golem Heart + Sealed Curse + Tiger’s Eye.', ingredients: [{ name: 'Golem Heart', qty: 1 }, { name: 'Sealed Curse', qty: 10 }, { name: "Tiger's Eye", qty: 10 }] },
+      { id: 'duquack', tab: 'sakura', name: 'Duquack', rarity: 'LEGENDARY', mult: '8x Multiplier', time: 20, gold: 1500, color: '#eab308', shape: 'orb', verified: true, note: '8x Multiplier; 1x Frogite ve $1,500 Gold.', ingredients: [{ name: 'Frogite', qty: 1 }] },
+      { id: 'kokorite', tab: 'sakura', name: 'Kokorite', rarity: 'EPIC', mult: '14.75x Multiplier', time: 240, gold: 4000, color: '#f43f5e', shape: 'spikes', verified: true, note: '14.75x Multiplier; 4x Roosite + 5x Sealed Curse.', ingredients: [{ name: 'Roosite', qty: 4 }, { name: 'Sealed Curse', qty: 5 }] },
+      { id: 'sealed_curse', tab: 'sakura', name: 'Sealed Curse', rarity: 'EPIC', mult: '12x Multiplier', time: 5, gold: 1500, color: '#f59e0b', shape: 'rock', verified: true, note: '12x Multiplier; Tiger’s Eye + Wraith.', ingredients: [{ name: "Tiger's Eye", qty: 1 }, { name: 'Wraith', qty: 1 }] },
+      { id: 'blue_gem_quill', tab: 'sakura', name: 'Blue Gem Quill', rarity: 'EPIC', mult: '11x Multiplier', time: 2, gold: 1000, color: '#38bdf8', shape: 'shard', verified: true, note: '11x Multiplier; Blue Crystal + Cyanite Jade.', ingredients: [{ name: 'Blue Crystal', qty: 2 }, { name: 'Cyanite Jade', qty: 1 }] },
+      { id: 'cyanite_jade', tab: 'sakura', name: 'Cyanite Jade', rarity: 'EPIC', mult: '6.5x Multiplier', time: 5, gold: 1000, color: '#22d3ee', shape: 'shard', verified: true, note: '6.5x Multiplier; 3x Water Stone.', ingredients: [{ name: 'Water Stone', qty: 3 }] },
+      { id: 'tigers_eye', tab: 'sakura', name: "Tiger's Eye", rarity: 'EPIC', mult: '6x Multiplier', time: 5, gold: 750, color: '#d97706', shape: 'eye', verified: true, note: '6x Multiplier; 2x Rock Seed + 1x Wraith.', ingredients: [{ name: 'Rock Seed', qty: 2 }, { name: 'Wraith', qty: 1 }] },
+      { id: 'earthite', tab: 'sakura', name: 'Earthite', rarity: 'RARE', mult: '5x Multiplier', time: 5, gold: 10, color: '#4ade80', shape: 'crystal', verified: true, note: '5x Multiplier; 5x Bamboo.', ingredients: [{ name: 'Bamboo', qty: 5 }] },
+
+      { id: 'galaxite', tab: 'galaxite', name: 'Galaxite', rarity: 'DIVINE', mult: '25x Multiplier', time: 1800, gold: 25000, color: '#a855f7', shape: 'cluster', verified: true, note: '25x Multiplier; en üst seviye Galaxite birleşimi.', ingredients: [{ name: 'Anti Matter', qty: 3 }, { name: 'Singularity', qty: 1 }, { name: 'Supermassive Black Hole', qty: 1 }] },
+      { id: 'supermassive_black_hole', tab: 'galaxite', name: 'Supermassive Black Hole', rarity: 'EXOTIC', mult: '18x Multiplier', time: 900, gold: 15000, color: '#e879f9', shape: 'orb', verified: true, note: '18x Multiplier (Patlama + Yanma trait).', ingredients: [{ name: 'Gargantuan', qty: 5 }, { name: 'Matter', qty: 3 }, { name: 'Takiseki', qty: 10 }] },
+      { id: 'singularity', tab: 'galaxite', name: 'Singularity', rarity: 'EXOTIC', mult: '12.75x Multiplier', time: 300, gold: 8000, color: '#c084fc', shape: 'cluster', verified: true, note: '12.75x Multiplier; Anti Matter + Matter birleşimi.', ingredients: [{ name: 'Anti Matter', qty: 1 }, { name: 'Matter', qty: 1 }] },
+      { id: 'anti_matter', tab: 'galaxite', name: 'Anti Matter', rarity: 'RELIC', mult: '11.5x Multiplier', time: 120, gold: 5000, color: '#fef08a', shape: 'orb', verified: true, note: '11.5x Multiplier; Arcane Crystal + Starite ile üretilir.', ingredients: [{ name: 'Arcane Crystal', qty: 3 }, { name: 'Starite', qty: 1 }] },
+      { id: 'matter', tab: 'galaxite', name: 'Matter', rarity: 'RELIC', mult: '8x Multiplier', time: 120, gold: 4000, color: '#334155', shape: 'orb', verified: true, note: '8x Multiplier; Darkryte + Starite ile üretilir.', ingredients: [{ name: 'Darkryte', qty: 5 }, { name: 'Starite', qty: 5 }] },
+      { id: 'starite', tab: 'galaxite', name: 'Starite', rarity: 'MYTHIC', mult: '4x Multiplier', time: 30, gold: 2000, color: '#f8fafc', shape: 'cluster', verified: true, note: '4x Multiplier; 10x Star Dust ve $2,000 Gold ile üretilir.', ingredients: [{ name: 'Star Dust', qty: 10 }] },
+
+      { id: 'abyss_medallion_1', tab: 'medallions', name: 'Abyss Medallion I', rarity: 'UNCOMMON', mult: '+1% enhance chance', time: 75, gold: 0, color: '#9ca3af', shape: 'medallion', verified: true, note: '+1% enhance chance.', ingredients: [{ name: 'Abyss Shard', qty: 100 }] },
+      { id: 'abyss_medallion_2', tab: 'medallions', name: 'Abyss Medallion II', rarity: 'RARE', mult: '+2.5% enhance chance', time: 225, gold: 0, color: '#22c55e', shape: 'medallion', verified: true, note: '+2.5% enhance chance.', ingredients: [{ name: 'Abyss Medallion I', qty: 2 }, { name: 'Medium Essence', qty: 20 }] },
+      { id: 'abyss_medallion_3', tab: 'medallions', name: 'Abyss Medallion III', rarity: 'EPIC', mult: '+6% enhance chance + random property', time: 450, gold: 0, color: '#22d3ee', shape: 'medallion', verified: true, note: '+6% enhance chance + random property.', ingredients: [{ name: 'Abyss Medallion II', qty: 2 }, { name: 'Large Essence', qty: 20 }] },
+      { id: 'abyss_medallion_4', tab: 'medallions', name: 'Abyss Medallion IV', rarity: 'LEGENDARY', mult: '+14% enhance chance + random property', time: 900, gold: 0, color: '#eab308', shape: 'medallion', verified: true, note: '+14% enhance chance + random property.', ingredients: [{ name: 'Abyss Medallion III', qty: 2 }, { name: 'Greater Essence', qty: 20 }] },
+      { id: 'abyss_medallion_5', tab: 'medallions', name: 'Abyss Medallion V', rarity: 'MYTHIC', mult: '+30% enhance chance + random property', time: 1800, gold: 0, color: '#e11d48', shape: 'medallion', verified: true, note: '+30% enhance chance + random property.', ingredients: [{ name: 'Abyss Medallion IV', qty: 2 }, { name: 'Superior Essence', qty: 20 }] }
+    ];
+
+    const ORE_LOCATIONS = {"Quartz": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Core, Basalt Vein", "Sapphire": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Core, Basalt Vein", "Topaz": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Core, Basalt Vein, Volcanic Rock", "Amethyst": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Core, Basalt Vein", "Emerald": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Core, Basalt Vein", "Cuprite": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Core, Basalt Vein, Volcanic Rock", "Obsidian": "2. Realm (Forgotten Kingdom) • Ruined Cave • Volcanic Rock", "Rivalite": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Vein, Volcanic Rock", "Diamond": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Core, Basalt Vein", "Uranium": "2. Realm (Forgotten Kingdom) • Ruined Cave (Sunken Cells, Volcanic Depths) • Basalt Vein", "Ruby": "2. Realm (Forgotten Kingdom) • Ruined Cave (Sunken Cells, Volcanic Depths) • Basalt Vein", "Lapis Lazuli": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Rock, Basalt Core", "Titanium": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Rock, Basalt Core", "Fireite": "2. Realm (Forgotten Kingdom: Ruined Cave • Volcanic Rock) / 3. Realm (Frostspire: Raven Cave • Corruption Crystal)", "Magmaite": "2. Realm (Forgotten Kingdom: Ruined Cave • Volcanic Rock) / 3. Realm (Frostspire: Raven Cave • Corruption Crystal)", "Demonite": "2. Realm (Forgotten Kingdom: Ruined Cave • Volcanic Rock) / 3. Realm (Frostspire: Raven Cave • Corruption Crystal)", "Darkryte": "2. Realm (Forgotten Kingdom: Ruined Cave / Goblin Cave • Volcanic Rock & Crystal'lar) / 3. Realm (Frostspire: Raven Cave • Corruption Crystal)", "Eye Ore": "2. Realm (Forgotten Kingdom) • Ruined Cave • Basalt Rock, Basalt Core, Basalt Vein, Volcanic Rock", "Mythril": "2. Realm (Forgotten Kingdom) • Ruined Cave (Sunken Cells, Volcanic Depths) • Basalt Vein", "Lightite": "2. Realm (Forgotten Kingdom) • Ruined Cave (Sunken Cells, Volcanic Depths) • Basalt Vein", "Blue Crystal": "2. Realm (Forgotten Kingdom) • Goblin Cave • Earth/Cyan/Crimson/Violet/Light Crystal", "Crimson Crystal": "2. Realm (Forgotten Kingdom) • Goblin Cave • Earth/Cyan/Crimson/Violet/Light Crystal", "Green Crystal": "2. Realm (Forgotten Kingdom) • Goblin Cave • Earth/Cyan/Crimson/Violet/Light Crystal", "Magenta Crystal": "2. Realm (Forgotten Kingdom) • Goblin Cave • Earth/Cyan/Crimson/Violet/Light Crystal", "Orange Crystal": "2. Realm (Forgotten Kingdom) • Goblin Cave • Earth/Cyan/Crimson/Violet/Light Crystal", "Rainbow Crystal": "2. Realm (Forgotten Kingdom) • Goblin Cave • Earth/Cyan/Crimson/Violet/Light Crystal", "Arcane Crystal": "2. Realm (Forgotten Kingdom) • Goblin Cave • Earth/Cyan/Crimson/Violet/Light Crystal", "Pumice": "3. Realm (Frostspire Expanse) • Spider Cave • Icy Pebble, Icy Rock, Icy Boulder", "Tungsten": "3. Realm (Frostspire Expanse) • Spider Cave • Icy Pebble, Icy Rock, Icy Boulder", "Aetherit": "3. Realm (Frostspire Expanse) • Spider Cave, The Peak • Icy Pebble/Rock/Boulder, Small Ice Crystal", "Velchire": "3. Realm (Frostspire Expanse) • Spider Cave, The Peak, Raven Cave • Icy Boulder, Small/Med Ice & Red Crystal", "Snowite": "3. Realm (Frostspire Expanse) • Spider Cave, The Peak • Icy Pebble/Rock/Boulder, Small/Med Ice & Floating Crystal", "Voidfractal": "3. Realm (Frostspire Expanse) • The Peak, Raven Cave • Small/Med/Large Ice & Red Crystal", "Voidstar": "3. Realm (Frostspire Expanse) • The Peak, Raven Cave • Med/Large Ice, Floating, Red Crystal'lar, Heart Of The Island", "Iceite": "3. Realm (Frostspire Expanse) • Spider Cave, The Peak, Raven Cave • Icy Rock/Boulder, Ice Crystal'lar, Floating, Large Red Crystal", "Etherealite": "3. Realm (Frostspire Expanse) • The Peak, Raven Cave • Large Ice, Floating, Red Crystal'lar, Heart Of The Island", "Duranite": "3. Realm (Frostspire Expanse) • Raven Cave • Large Red Crystal, Heart Of The Island", "Suryafal": "3. Realm (Frostspire Expanse) • The Peak, Raven Cave • Ice/Red Crystal'lar, Floating, Corruption Crystal, Heart Of The Island", "Gulabite": "3. Realm (Frostspire Expanse) • Raven Cave • Medium Red Crystal, Large Red Crystal, Heart Of The Island", "Stolen Heart": "3. Realm (Frostspire Expanse) • Raven Cave • Large Red Crystal, Heart Of The Island", "Heart Of The Island": "3. Realm (Frostspire Expanse) • Raven Cave • Heart Of The Island", "Heavenite": "3. Realm (Frostspire Expanse) • The Peak • Floating Crystal", "Gargantuan": "3. Realm (Frostspire Expanse) • The Peak, Raven Cave • Large Ice, Floating, Med/Large Red Crystal, Heart Of The Island", "Frost Fossil": "3. Realm (Frostspire Expanse) • Spider Cave, The Peak, Raven Cave • Icy Boulder, Small/Med Ice, Small Red Crystal", "Sanctis": "3. Realm (Frostspire Expanse) • Spider Cave, The Peak • Icy Boulder, Small/Med Ice, Floating Crystal", "Frogite": "3. Realm (Frostspire Expanse) • Raven Cave • Small/Med/Large Red Crystal, Heart Of The Island", "Lgarite": "3. Realm (Frostspire Expanse) • The Peak, Raven Cave • Small/Med/Large Ice & Red Crystal, Corruption Crystal", "Bamboo": "4. Realm (Crimson Sakura Isles) • Bamboo Forest / Bamboo Cave girişi • Bamboo Pebble", "Earthite": "4. Realm (Crimson Sakura Isles) • Bamboo Forest/Cave, Spiritroot Cavern • Bamboo Pebble, Bamboo Rock, Bamboo Boulder", "Rock Seed": "4. Realm (Crimson Sakura Isles) • Bamboo Forest, Spiritroot Cavern, Holy Tree • Bamboo Pebble/Boulder, Hana Pebble", "Wraith": "4. Realm (Crimson Sakura Isles) • Bamboo Cave, Spiritroot Cavern, Holy Tree • Bamboo Rock/Boulder, Hana Pebble", "Tiger's Eye": "4. Realm (Crimson Sakura Isles) • Bamboo Cave, Spiritroot Cavern • Bamboo Rock", "Water Stone": "4. Realm (Crimson Sakura Isles) • Bamboo Forest/Cave, Spiritroot Cavern • Bamboo Pebble, Bamboo Rock, Bamboo Boulder", "Cyanite Jade": "4. Realm (Crimson Sakura Isles) • Spiritroot Cavern • Bamboo Boulder", "Blue Gem Quill": "4. Realm (Crimson Sakura Isles) • Holy Tree • Hana Pebble", "Sealed Curse": "4. Realm (Crimson Sakura Isles) • Holy Tree, Jade Spirit Cave • Glowy Rock, Blossom Boulder, Spirit Rock, Soul Boulder", "Roosite": "4. Realm (Crimson Sakura Isles) • Holy Tree, Jade Spirit Cave • Blossom Boulder, Soul Boulder", "Kokorite": "4. Realm (Crimson Sakura Isles) • Craft Station (4x Roosite + 5x Sealed Curse)", "Duquack": "4. Realm (Crimson Sakura Isles) • Bamboo/Spiritroot/Holy Tree/Jade Spirit • Bamboo Rock/Boulder, Hana Pebble, Glowy/Spirit Rock, Blossom/Soul Boulder", "Onyx": "4. Realm (Crimson Sakura Isles) • Bamboo/Spiritroot/Holy Tree/Jade Spirit • Bamboo Rock/Boulder, Hana Pebble, Glowy/Spirit Rock, Blossom/Soul Boulder", "Heat Steel": "4. Realm (Crimson Sakura Isles) • Holy Tree, Jade Spirit Cave • Glowy Rock, Blossom Boulder, Spirit Rock, Soul Boulder", "Azuryxite": "4. Realm (Crimson Sakura Isles) • Holy Tree, Jade Spirit Cave • Glowy Rock, Spirit Rock", "Zenstone": "4. Realm (Crimson Sakura Isles) • Holy Tree, Jade Spirit Cave • Glowy Rock, Spirit Rock", "Takenokoishi": "4. Realm (Crimson Sakura Isles) • Craft Station (10x Earthite + 7x Wraith + 5x Zenstone)", "Kyomutite": "4. Realm (Crimson Sakura Isles) • Jade Spirit Cave • Thunder Core", "Sakuranite": "4. Realm (Crimson Sakura Isles) • Holy Tree, Jade Spirit Cave • Hana Pebble, Glowy Rock, Spirit Rock", "Sakurite": "4. Realm (Crimson Sakura Isles) • Craft Station (1x Kyomutite + 1x Sakuranite)", "Sun Stone": "4. Realm (Crimson Sakura Isles) • Holy Tree, Jade Spirit Cave • Blossom Boulder, Soul Boulder", "Meteorite": "4. Realm (Crimson Sakura Isles) • Holy Tree, Jade Spirit Cave • Blossom Boulder, Soul Boulder", "Heavenly Orb": "4. Realm (Crimson Sakura Isles) • Holy Tree, Jade Spirit Cave • Blossom Boulder, Soul Boulder", "Fruite": "4. Realm (Crimson Sakura Isles) • Holy Tree • Hana Pebble", "Sentira": "4. Realm (Crimson Sakura Isles) • Craft Station (3x Fruite + 2x Heavenly Orb + 3x Meteorite)", "Takiseki": "4. Realm (Crimson Sakura Isles) • Jade Spirit Cave • Thunder Core", "Golem Heart": "Özel / Mob Drop (Golem Boss / Düşman)", "Onite": "4. Realm (Crimson Sakura Isles) • Özel / Mob Drop", "Yang": "4. Realm (Crimson Sakura Isles) • Özel / Mob Drop", "Yin": "4. Realm (Crimson Sakura Isles) • Özel / Mob Drop", "Star Dust": "Galaxite Bölgesi • Özel / Uzay Kaynağı", "Abyss Shard": "Medallions / The Abyss • Özel / Düşman Drop", "Medium Essence": "Essence / Düşman Drop", "Large Essence": "Essence / Düşman Drop", "Greater Essence": "Essence / Düşman Drop", "Superior Essence": "Essence / Düşman Drop"};
+
+    function getOreLocation(name) {
+      return ORE_LOCATIONS[name] || '';
+    }
+
+    const DEFAULT_INVENTORY = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('the_forge_craft_station_v9');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return null;
+    }
+
+    function saveState() {
+      try {
+        if (state.profiles && state.activeProfile) {
+          state.profiles[state.activeProfile] = {
+            inventory: state.inventory,
+            gold: state.gold,
+            pinned: state.pinned
+          };
+        }
+        localStorage.setItem('the_forge_craft_station_v9', JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    const saved = loadState();
+    const state = {
+      activeTab: saved?.activeTab || 'forgotten',
+      selectedId: saved?.selectedId || 'arcane_crystal',
+      inspectorTab: saved?.inspectorTab || 'tree', // 'recipe' | 'tree' | 'farm'
+      useInventoryInPlan: saved?.useInventoryInPlan !== undefined ? saved.useInventoryInPlan : true,
+      showLocations: saved?.showLocations !== undefined ? saved.showLocations : true,
+      search: '',
+      invSearch: '',
+      pinOnly: false,
+      qty: 1,
+      activeProfile: saved?.activeProfile || 'Ana Hesap',
+      profiles: saved?.profiles || null,
+      gold: typeof saved?.gold === 'number' ? saved.gold : 0,
+      pinned: saved?.pinned || ['blue_crystal', 'crimson_crystal', 'green_crystal', 'magenta_crystal'],
+      recipes: saved?.recipes || DEFAULT_RECIPES,
+      inventory: saved?.inventory || { ...DEFAULT_INVENTORY },
+      slots: saved?.slots || [
+        { unlocked: true, cost: 0, job: null },
+        { unlocked: true, cost: 0, job: null },
+        { unlocked: false, cost: 130, job: null },
+        { unlocked: false, cost: 235, job: null }
+      ]
+    };
+
+
+    if (!state.profiles) {
+      state.profiles = {
+        [state.activeProfile]: {
+          inventory: state.inventory,
+          gold: state.gold,
+          pinned: state.pinned
+        }
+      };
+    }
+
+    function formatGold(n) {
+      return '$' + Number(n || 0).toLocaleString('en-US');
+    }
+
+    function formatTime(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      if (m === 0) return `${s}s`;
+      return s === 0 ? `${m}m` : `${m}m ${String(s).padStart(2, '0')}s`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-500 text-emerald-200'
+        : type === 'error'
+        ? 'bg-red-950/95 border-red-500 text-red-200'
+        : 'bg-[#211c18]/95 border-amber-500 text-amber-100';
+      el.className = `px-3.5 py-2 rounded-lg border text-xs font-semibold shadow-xl transition-opacity duration-300 ${colors}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2500);
+    }
+
+    function getItemIconSVG(shape, color, sizeClass = 'w-11 h-11', itemName = '') {
+      if (itemName && ORE_IMAGES[itemName]) {
+        return `<img src="${ORE_IMAGES[itemName]}" alt="${itemName}" class="${sizeClass} rounded-md object-cover shadow-sm" />`;
+      }
+      if (shape === 'medallion') {
+        return `<svg class="${sizeClass}" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="22" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="3"/>
+          <polygon points="32,15 39,27 52,32 39,37 32,49 25,37 12,32 25,27" fill="${color}"/>
+          <circle cx="32" cy="32" r="5" fill="#fff" fill-opacity="0.8"/>
+        </svg>`;
+      }
+      if (shape === 'eye') {
+        return `<svg class="${sizeClass}" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="22" fill="${color}"/>
+          <ellipse cx="32" cy="32" rx="15" ry="9" fill="#fef3c7"/>
+          <ellipse cx="32" cy="32" rx="4" ry="8" fill="#18181b"/>
+        </svg>`;
+      }
+      if (shape === 'orb') {
+        return `<svg class="${sizeClass}" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="21" fill="#1c1917" stroke="${color}" stroke-width="3"/>
+          <path d="M18 28 Q32 18 46 28 Q36 42 18 28Z" fill="${color}" fill-opacity="0.85"/>
+          <circle cx="25" cy="24" r="4" fill="#fff" fill-opacity="0.5"/>
+        </svg>`;
+      }
+      if (shape === 'cluster') {
+        return `<svg class="${sizeClass}" viewBox="0 0 64 64" fill="none">
+          <polygon points="32,8 40,26 32,48 24,26" fill="${color}"/>
+          <polygon points="18,18 28,30 22,50 12,34" fill="${color}" fill-opacity="0.85"/>
+          <polygon points="46,18 52,34 42,50 36,30" fill="${color}" fill-opacity="0.85"/>
+          <polygon points="32,12 36,24 32,38 28,24" fill="#fff" fill-opacity="0.45"/>
+        </svg>`;
+      }
+      if (shape === 'spikes' || shape === 'rock') {
+        return `<svg class="${sizeClass}" viewBox="0 0 64 64" fill="none">
+          <polygon points="14,48 22,16 32,48" fill="${color}" fill-opacity="0.9"/>
+          <polygon points="26,50 35,10 46,50" fill="${color}"/>
+          <polygon points="38,48 48,22 54,48" fill="${color}" fill-opacity="0.75"/>
+        </svg>`;
+      }
+      return `<svg class="${sizeClass}" viewBox="0 0 64 64" fill="none">
+        <polygon points="32,8 48,24 40,54 24,54 16,24" fill="${color}"/>
+        <polygon points="32,8 48,24 32,34 16,24" fill="#fff" fill-opacity="0.35"/>
+      </svg>`;
+    }
+
+    function findRecipeByName(name) {
+      return state.recipes.find(r => r.name.toLowerCase() === name.toLowerCase()) || null;
+    }
+
+    /**
+     * En düşük seviyeye kadar recursive üretim ağacı ve net/brüt ham madde hesaplayıcı.
+     */
+    function computeCraftPlan(rootRecipe, targetQty, subtractInventory) {
+      const virtualInv = subtractInventory ? { ...state.inventory } : {};
+      const rawTotals = {};   // en düşük seviye (tarifi olmayan) cevherler
+      const rawMissing = {};  // envanterden düşülünce kasılması gereken net adet
+      const craftSteps = {};  // ara kademe üretim maliyetleri
+      let totalGold = 0;
+
+      function walk(itemName, neededQty, isRoot, visited) {
+        const rec = findRecipeByName(itemName);
+        const have = virtualInv[itemName] || 0;
+        let usedFromInv = 0;
+        let toCraft = neededQty;
+
+        // Kök hedefi her zaman seçilen adet kadar üretmek istiyoruz; alt malzemelerde stoktan düşeriz
+        if (!isRoot && subtractInventory && have > 0) {
+          usedFromInv = Math.min(have, neededQty);
+          virtualInv[itemName] = have - usedFromInv;
+          toCraft = neededQty - usedFromInv;
+        }
+
+        if (!rec || visited.has(rec.id)) {
+          // En düşük seviye ham cevher!
+          rawTotals[itemName] = (rawTotals[itemName] || 0) + neededQty;
+          rawMissing[itemName] = (rawMissing[itemName] || 0) + toCraft;
+          return {
+            name: itemName,
+            needed: neededQty,
+            usedFromInv,
+            toCraft,
+            isRaw: true,
+            gold: 0,
+            color: '#a8a29e',
+            children: []
+          };
+        }
+
+        const stepGold = (rec.gold || 0) * toCraft;
+        totalGold += stepGold;
+        if (toCraft > 0) {
+          craftSteps[rec.name] = (craftSteps[rec.name] || 0) + toCraft;
+        }
+
+        const nextVisited = new Set(visited);
+        nextVisited.add(rec.id);
+
+        const children = toCraft > 0
+          ? rec.ingredients.map(ing => walk(ing.name, ing.qty * toCraft, false, nextVisited))
+          : rec.ingredients.map(ing => ({
+              name: ing.name,
+              needed: 0,
+              usedFromInv: 0,
+              toCraft: 0,
+              isRaw: !findRecipeByName(ing.name),
+              gold: 0,
+              color: findRecipeByName(ing.name)?.color || '#a8a29e',
+              children: []
+            }));
+
+        return {
+          name: rec.name,
+          recipeId: rec.id,
+          needed: neededQty,
+          usedFromInv,
+          toCraft,
+          isRaw: false,
+          gold: stepGold,
+          color: rec.color,
+          children
+        };
+      }
+
+      const tree = walk(rootRecipe.name, targetQty, true, new Set());
+      return { tree, rawTotals, rawMissing, craftSteps, totalGold };
+    }
+
+    function getMaxCraftable(recipe) {
+      if (!recipe) return 0;
+      let maxByGold = recipe.gold > 0 ? Math.floor(state.gold / recipe.gold) : 99;
+      let maxByIng = 99;
+      for (const ing of recipe.ingredients) {
+        const have = state.inventory[ing.name] || 0;
+        const possible = ing.qty > 0 ? Math.floor(have / ing.qty) : 99;
+        if (possible < maxByIng) maxByIng = possible;
+      }
+      return Math.max(0, Math.min(maxByGold, maxByIng, 99));
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('tabs-container');
+      container.innerHTML = '';
+      TABS.forEach(t => {
+        const active = state.activeTab === t.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition border ${
+          active
+            ? 'bg-[#2a221c] border-amber-500/80 text-amber-200 shadow-inner'
+            : 'bg-[#120f0d] border-transparent hover:border-[#3c3229] text-stone-400 hover:text-stone-200'
+        }`;
+        btn.innerHTML = `${TAB_IMAGES[t.id] ? `<img src="${TAB_IMAGES[t.id]}" alt="${t.label}" class="w-5 h-5 rounded object-cover shrink-0" />` : `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${t.color}"></span>`}<span>${t.label}</span>`;
+        btn.addEventListener('click', () => {
+          state.activeTab = t.id;
+          const firstInTab = state.recipes.find(r => r.tab === t.id);
+          if (firstInTab) state.selectedId = firstInTab.id;
+          state.qty = 1;
+          saveState();
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('recipe-grid');
+      const empty = document.getElementById('empty-grid');
+      const q = state.search.trim().toLowerCase();
+
+      const filtered = state.recipes.filter(r => {
+        if (q) {
+          return r.name.toLowerCase().includes(q) || (r.note && r.note.toLowerCase().includes(q));
+        }
+        if (state.pinOnly) {
+          return state.pinned.includes(r.id);
+        }
+        return r.tab === state.activeTab;
+      });
+
+      grid.innerHTML = '';
+      if (filtered.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      filtered.forEach(r => {
+        const isSelected = r.id === state.selectedId;
+        const isPinned = state.pinned.includes(r.id);
+        const canMake = getMaxCraftable(r) >= 1;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `relative rounded-lg border-2 p-2 flex flex-col items-center justify-between text-center transition min-h-[104px] rarity-${r.rarity} ${isSelected ? 'selected-card' : 'hover:brightness-110'}`;
+        card.innerHTML = `
+          <div class="w-full flex items-center justify-between text-[10px] leading-tight mb-1">
+            <span class="font-bold text-stone-200 truncate w-full text-center">${r.name}</span>
+          </div>
+          <div class="my-auto">${getItemIconSVG(r.shape, r.color, 'w-11 h-11', r.name)}</div>
+          <div class="w-full flex items-center justify-between mt-1">
+            ${isPinned ? '<span class="text-amber-400 text-[11px]" title="Sabitlendi">📌</span>' : '<span></span>'}
+            <span class="text-[10px] font-semibold ${canMake ? 'text-emerald-400' : 'text-stone-500'}">${canMake ? 'Hazır' : ''}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          state.selectedId = r.id;
+          state.qty = 1;
+          saveState();
+          renderGrid();
+          renderInspector();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function renderTreeHTML(node, depth = 0) {
+      const indent = depth * 14;
+      const isRaw = node.isRaw;
+      const loc = state.showLocations ? getOreLocation(node.name) : '';
+      const statusBadge = node.toCraft === 0
+        ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">Stokta Tamam (${node.usedFromInv})</span>`
+        : node.usedFromInv > 0
+        ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/50">Stok: ${node.usedFromInv} | Lazım: ${node.toCraft}</span>`
+        : `<span class="text-[10px] font-bold ${isRaw ? 'text-sky-300' : 'text-stone-200'}">${node.toCraft}x</span>`;
+
+      let html = `
+        <div class="py-1.5 px-2 rounded-md ${depth === 0 ? 'bg-[#1f1a17] border border-[#3a3028]' : 'hover:bg-[#1a1613]'}" style="margin-left:${indent}px">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${depth > 0 ? '<span class="text-stone-500 text-xs">↳</span>' : ''}
+              ${ORE_IMAGES[node.name] ? `<img src="${ORE_IMAGES[node.name]}" alt="${node.name}" class="w-4 h-4 rounded object-cover shrink-0" />` : `<span class="w-2 h-2 rounded-full shrink-0" style="background:${node.color}"></span>`}
+              <span class="text-xs font-semibold ${isRaw ? 'text-sky-200' : 'text-stone-100'} truncate">${node.name}</span>
+              ${isRaw ? '<span class="text-[9px] px-1 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-700/50">HAM ORE</span>' : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${node.gold > 0 ? `<span class="text-[10px] text-amber-400/90">${formatGold(node.gold)}</span>` : ''}
+              ${statusBadge}
+            </div>
+          </div>
+          ${loc ? `<div class="text-[10px] text-sky-300/85 mt-0.5 pl-6 leading-snug">📍 ${loc}</div>` : ''}
+        </div>
+      `;
+      if (node.children && node.children.length > 0 && node.toCraft > 0) {
+        html += node.children.map(ch => renderTreeHTML(ch, depth + 1)).join('');
+      }
+      return html;
+    }
+
+    function renderInspector() {
+      const container = document.getElementById('inspector-content');
+      const r = state.recipes.find(item => item.id === state.selectedId) || state.recipes[0];
+      if (!r) {
+        container.innerHTML = '<p class="text-stone-400 text-sm">Bir tarif seçin.</p>';
+        return;
+      }
+
+      const isPinned = state.pinned.includes(r.id);
+      const maxCraft = getMaxCraftable(r);
+      const qty = Math.max(1, state.qty);
+      const totalDirectGold = r.gold * qty;
+      const enoughGold = state.gold >= totalDirectGold;
+      let enoughIngs = true;
+
+      const ingRows = r.ingredients.map(ing => {
+        const need = ing.qty * qty;
+        const have = state.inventory[ing.name] || 0;
+        if (have < need) enoughIngs = false;
+        const subRecipe = findRecipeByName(ing.name);
+        const loc = state.showLocations ? getOreLocation(ing.name) : '';
+        return `
+          <div class="px-2.5 py-2 rounded-lg bg-[#1a1613] border border-[#2f2720]">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${ORE_IMAGES[ing.name] ? `<img src="${ORE_IMAGES[ing.name]}" alt="${ing.name}" class="w-5 h-5 rounded object-cover shrink-0" />` : `<span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${subRecipe ? subRecipe.color : '#38bdf8'}"></span>`}
+                <span class="text-xs sm:text-sm font-medium text-stone-200 truncate">${ing.name}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-bold ${have >= need ? 'text-emerald-400' : 'text-red-400'}">${have} / ${need}</span>
+                ${subRecipe ? `<button type="button" data-jump="${subRecipe.id}" class="px-2 py-0.5 rounded bg-amber-600/25 hover:bg-amber-500/40 border border-amber-500/50 text-[10px] font-bold text-amber-300 transition">RECIPE</button>` : ''}
+              </div>
+            </div>
+            ${loc ? `<div class="text-[10px] text-sky-300/85 mt-1 pl-7 leading-snug">📍 ${loc}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const plan = computeCraftPlan(r, qty, state.useInventoryInPlan);
+      const rawEntries = Object.entries(plan.rawTotals);
+      const missingGold = Math.max(0, plan.totalGold - state.gold);
+
+      const farmRowsHTML = rawEntries.map(([oreName, grossNeed]) => {
+        const missing = plan.rawMissing[oreName] || 0;
+        const have = state.inventory[oreName] || 0;
+        const ok = missing === 0;
+        const loc = state.showLocations ? getOreLocation(oreName) : '';
+        return `
+          <div class="px-2.5 py-1.5 rounded-lg bg-[#181411] border ${ok ? 'border-emerald-800/50' : 'border-red-900/50'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${ORE_IMAGES[oreName] ? `<img src="${ORE_IMAGES[oreName]}" alt="${oreName}" class="w-4 h-4 rounded object-cover shrink-0" />` : `<span class="w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-red-400'}"></span>`}
+                <span class="text-xs font-semibold text-stone-100 truncate">${oreName}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 text-xs">
+                <span class="text-stone-400">Stok: <strong class="text-stone-200">${have}</strong></span>
+                ${state.useInventoryInPlan
+                  ? (ok
+                      ? '<span class="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 font-bold text-[10px]">Yeterli</span>'
+                      : `<span class="px-1.5 py-0.5 rounded bg-red-950 text-red-300 font-bold text-[10px]">${missing} Kas</span>`)
+                  : `<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 font-bold text-[10px]">Toplam ${grossNeed}</span>`
+                }
+              </div>
+            </div>
+            ${loc ? `<div class="text-[10px] text-sky-300/85 mt-1 pl-6 leading-snug">📍 ${loc}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const craftEntries = Object.entries(plan.craftSteps);
+      const flatRawRows = rawEntries.map(([oreName, grossNeed]) => {
+        const netNeed = state.useInventoryInPlan ? (plan.rawMissing[oreName] || 0) : grossNeed;
+        const loc = state.showLocations ? getOreLocation(oreName) : '';
+        return `
+          <div class="py-1 px-2 rounded bg-[#181411] border border-[#2b231d]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                ${ORE_IMAGES[oreName] ? `<img src="${ORE_IMAGES[oreName]}" alt="${oreName}" class="w-4 h-4 rounded object-cover shrink-0" />` : '<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>'}
+                <span class="font-semibold text-stone-100 truncate">${oreName}</span>
+              </div>
+              <span class="font-extrabold ${netNeed === 0 ? 'text-emerald-400' : 'text-sky-300'} shrink-0">${netNeed === 0 ? 'Stokta Tamam' : netNeed + 'x'}</span>
+            </div>
+            ${loc ? `<div class="text-[10px] text-sky-300/80 mt-0.5 pl-6">📍 ${loc}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const flatCraftRows = craftEntries.map(([cName, cQty]) => {
+        const cRec = findRecipeByName(cName);
+        const stepG = (cRec?.gold || 0) * cQty;
+        return `
+          <div class="flex items-center justify-between gap-2 py-1 px-2 rounded bg-[#181411] border border-[#2b231d] text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              ${ORE_IMAGES[cName] ? `<img src="${ORE_IMAGES[cName]}" alt="${cName}" class="w-4 h-4 rounded object-cover shrink-0" />` : '<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>'}
+              <span class="font-semibold text-stone-100 truncate">${cName}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${stepG > 0 ? `<span class="text-[10px] text-amber-400/90">${formatGold(stepG)}</span>` : ''}
+              <span class="font-extrabold text-amber-300">${cQty}x</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const copyTextLines = [
+        `[${r.name} x${qty} — Gerekli Malzeme Listesi]`,
+        '',
+        'HAM CEVHERLER:',
+        ...rawEntries.map(([oreName, grossNeed]) => {
+          const n = state.useInventoryInPlan ? (plan.rawMissing[oreName] || 0) : grossNeed;
+          const loc = state.showLocations && getOreLocation(oreName) ? ` (${getOreLocation(oreName)})` : '';
+          return `- ${n}x ${oreName}${loc}`;
+        }),
+        '',
+        'ARA ÜRETİMLER:',
+        ...craftEntries.map(([cName, cQty]) => `- ${cQty}x ${cName}`),
+        '',
+        `TOPLAM GOLD: ${formatGold(plan.totalGold)}`
+      ].join('\n');
+
+      const canCraftNow = enoughGold && enoughIngs;
+
+      container.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-xl border-2 p-1.5 flex items-center justify-center rarity-${r.rarity} shrink-0">
+              ${getItemIconSVG(r.shape, r.color, 'w-11 h-11', r.name)}
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-lg font-extrabold text-stone-100">${r.name}</h2>
+                ${r.verified ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">Doğrulanmış</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 text-stone-300 border border-stone-600">Düzenlenebilir</span>'}
+              </div>
+              <div class="flex items-center gap-2 mt-1">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded badge-${r.rarity}">${r.rarity}</span>
+                <span class="text-xs font-semibold text-stone-300">${r.mult}</span>
+              </div>
+              ${state.showLocations && getOreLocation(r.name) ? `<div class="text-[11px] text-sky-300/90 mt-1.5 leading-snug">📍 ${getOreLocation(r.name)}</div>` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btn-edit-current" type="button" class="p-2 rounded-lg bg-[#1d1815] hover:bg-[#2a231e] border border-[#3a3028] text-stone-300 text-xs" title="Tarifi Düzenle">✏️</button>
+            <button id="btn-pin-current" type="button" class="p-2 rounded-lg border text-xs transition ${isPinned ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-[#1d1815] border-[#3a3028] text-stone-400 hover:text-stone-200'}" title="Tarifi Sabitle">📌</button>
+          </div>
+        </div>
+
+        <!-- Inspector View Switcher -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-lg bg-[#191512] border border-[#2f2720] text-xs font-semibold">
+          <button type="button" data-itab="tree" class="py-1.5 px-1 rounded-md transition ${state.inspectorTab === 'tree' ? 'bg-amber-600/25 text-amber-200 border border-amber-500/50' : 'text-stone-400 hover:text-stone-200'}">🌳 Üretim Ağacı</button>
+          <button type="button" data-itab="farm" class="py-1.5 px-1 rounded-md transition ${state.inspectorTab === 'farm' ? 'bg-emerald-600/25 text-emerald-200 border border-emerald-500/50' : 'text-stone-400 hover:text-stone-200'}">⛏️ Ne Kasmalıyım?</button>
+          <button type="button" data-itab="list" class="py-1.5 px-1 rounded-md transition ${state.inspectorTab === 'list' ? 'bg-sky-600/25 text-sky-200 border border-sky-500/50' : 'text-stone-400 hover:text-stone-200'}">📋 Düz Liste</button>
+          <button type="button" data-itab="recipe" class="py-1.5 px-1 rounded-md transition ${state.inspectorTab === 'recipe' ? 'bg-[#2a231e] text-stone-100 border border-[#4a3e33]' : 'text-stone-400 hover:text-stone-200'}">📜 Direkt Tarif</button>
+        </div>
+
+        <!-- Tab Body -->
+        ${state.inspectorTab === 'recipe' ? `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold uppercase tracking-wider text-stone-400">RECIPE (1 Kademe)</span>
+              <span class="text-amber-300 font-semibold">⏳ ${formatTime(r.time * qty)}</span>
+            </div>
+            <div class="space-y-1.5">${ingRows}</div>
+            <div class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-[#1a1613] border border-[#2f2720]">
+              <span class="text-xs sm:text-sm font-medium text-amber-200 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Gold
+              </span>
+              <span class="text-xs sm:text-sm font-bold ${enoughGold ? 'text-amber-300' : 'text-red-400'}">${formatGold(totalDirectGold)}</span>
+            </div>
+          </div>
+        ` : state.inspectorTab === 'tree' ? `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400">En Düşük Seviyeye İndirgenmiş Ağaç</span>
+              <label class="flex items-center gap-1.5 text-[11px] text-stone-300 cursor-pointer">
+                <input id="chk-use-inv" type="checkbox" ${state.useInventoryInPlan ? 'checked' : ''} class="accent-amber-500" />
+                Envanterimden düş
+              </label>
+            </div>
+            <div class="max-h-60 overflow-y-auto pr-1 space-y-1 bg-[#15120f] border border-[#2c241e] rounded-lg p-2">
+              ${renderTreeHTML(plan.tree, 0)}
+            </div>
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#1a1613] border border-amber-500/30 text-xs">
+              <span class="text-stone-300 font-medium">Tüm Adımlar Toplam Altın:</span>
+              <span class="font-extrabold ${missingGold === 0 ? 'text-amber-300' : 'text-red-400'}">${formatGold(plan.totalGold)}</span>
+            </div>
+          </div>
+        ` : state.inspectorTab === 'list' ? `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Özet Düz Liste</span>
+              <div class="flex items-center gap-2">
+                <label class="flex items-center gap-1.5 text-[11px] text-stone-300 cursor-pointer">
+                  <input id="chk-use-inv" type="checkbox" ${state.useInventoryInPlan ? 'checked' : ''} class="accent-sky-500" />
+                  Envanterden düş
+                </label>
+                <button id="btn-copy-flat-list" type="button" class="px-2 py-1 rounded bg-sky-700/30 hover:bg-sky-700/50 border border-sky-500/50 text-[11px] font-bold text-sky-200 transition">📋 Kopyala</button>
+              </div>
+            </div>
+            <div class="max-h-60 overflow-y-auto space-y-2 pr-1">
+              <div class="space-y-1">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400/90">⛏️ Kasılacak Ham Cevherler</div>
+                ${flatRawRows || '<p class="text-xs text-stone-400">Ham cevher gerekmiyor.</p>'}
+              </div>
+              <div class="space-y-1 pt-1">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400/90">🔨 Üretilecek Ara Parçalar</div>
+                ${flatCraftRows}
+              </div>
+            </div>
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#1a1613] border border-sky-500/30 text-xs">
+              <span class="text-stone-300 font-medium">Toplam Altın Maliyeti:</span>
+              <span class="font-extrabold ${missingGold === 0 ? 'text-amber-300' : 'text-red-400'}">${formatGold(plan.totalGold)}</span>
+            </div>
+          </div>
+        ` : `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">En Alt Seviye Ham Madde Listesi</span>
+              <label class="flex items-center gap-1.5 text-[11px] text-stone-300 cursor-pointer">
+                <input id="chk-use-inv" type="checkbox" ${state.useInventoryInPlan ? 'checked' : ''} class="accent-emerald-500" />
+                Envanterimden düş
+              </label>
+            </div>
+            <div class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+              ${farmRowsHTML}
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#181411] border border-[#322922] space-y-1 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-stone-400">Tüm Ağaç Altın Maliyeti:</span>
+                <span class="font-bold text-amber-300">${formatGold(plan.totalGold)}</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-stone-400">Kasılması Gereken Eksik Altın:</span>
+                <span class="font-extrabold ${missingGold === 0 ? 'text-emerald-400' : 'text-red-400'}">${missingGold === 0 ? 'Yeterli!' : formatGold(missingGold)}</span>
+              </div>
+            </div>
+          </div>
+        `}
+
+        <!-- Quantity & Summary Bar -->
+        <div class="pt-2 border-t border-[#2d251f] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-stone-400 font-semibold">Üretim Adedi:</span>
+            <div class="flex items-center rounded-lg bg-[#1c1714] border border-[#3a3028] overflow-hidden">
+              <button id="qty-minus" type="button" class="px-3 py-1.5 text-sm font-bold hover:bg-[#2a231e] text-stone-200">-</button>
+              <span class="px-3 py-1.5 text-sm font-extrabold text-amber-100 min-w-[36px] text-center">${qty}</span>
+              <button id="qty-plus" type="button" class="px-3 py-1.5 text-sm font-bold hover:bg-[#2a231e] text-stone-200">+</button>
+            </div>
+          </div>
+          <div class="text-xs text-stone-400">
+            Direkt Süre: <span class="text-amber-300 font-bold">⏳ ${formatTime(r.time * qty)}</span>
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('[data-itab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.inspectorTab = btn.getAttribute('data-itab');
+          saveState();
+          renderInspector();
+        });
+      });
+
+      const copyBtn = document.getElementById('btn-copy-flat-list');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard?.writeText(copyTextLines).catch(() => {});
+          copyBtn.textContent = '✓ Kopyalandı!';
+          setTimeout(() => { copyBtn.textContent = '📋 Kopyala'; }, 1500);
+        });
+      }
+
+      const chk = document.getElementById('chk-use-inv');
+      if (chk) {
+        chk.addEventListener('change', (e) => {
+          state.useInventoryInPlan = e.target.checked;
+          saveState();
+          renderInspector();
+        });
+      }
+
+      container.querySelectorAll('[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-jump');
+          const target = state.recipes.find(x => x.id === targetId);
+          if (target) {
+            state.activeTab = target.tab;
+            state.selectedId = target.id;
+            state.qty = 1;
+            saveState();
+            renderAll();
+          }
+        });
+      });
+
+      document.getElementById('btn-pin-current').addEventListener('click', () => {
+        if (state.pinned.includes(r.id)) {
+          state.pinned = state.pinned.filter(id => id !== r.id);
+        } else {
+          state.pinned.push(r.id);
+        }
+        saveState();
+        renderGrid();
+        renderInspector();
+      });
+
+      document.getElementById('btn-edit-current').addEventListener('click', () => openEditor(r));
+
+      document.getElementById('qty-minus').addEventListener('click', () => {
+        state.qty = Math.max(1, state.qty - 1);
+        renderInspector();
+      });
+      document.getElementById('qty-plus').addEventListener('click', () => {
+        state.qty = Math.min(99, state.qty + 1);
+        renderInspector();
+      });
+
+    }
+
+    function startCraft(recipe, qty) {
+      const totalGold = recipe.gold * qty;
+      if (state.gold < totalGold) {
+        showToast('Yeterli Altın (Gold) yok!', 'error');
+        return;
+      }
+      for (const ing of recipe.ingredients) {
+        if ((state.inventory[ing.name] || 0) < ing.qty * qty) {
+          showToast(`Yetersiz malzeme: ${ing.name} — "Ne Kasmalıyım?" sekmesine bak!`, 'error');
+          return;
+        }
+      }
+      const freeSlotIndex = state.slots.findIndex(s => s.unlocked && !s.job);
+      if (freeSlotIndex === -1) {
+        showToast('Tüm açık slotlar dolu! Slot 3/4 kilidini açabilirsin.', 'error');
+        return;
+      }
+
+      state.gold -= totalGold;
+      for (const ing of recipe.ingredients) {
+        state.inventory[ing.name] = (state.inventory[ing.name] || 0) - (ing.qty * qty);
+      }
+
+      const durationMs = recipe.time * qty * 1000;
+      const now = Date.now();
+      state.slots[freeSlotIndex].job = {
+        recipeId: recipe.id,
+        name: recipe.name,
+        color: recipe.color,
+        shape: recipe.shape,
+        qty,
+        startedAt: now,
+        endsAt: now + durationMs
+      };
+      saveState();
+      showToast(`${qty}x ${recipe.name} üretime alındı!`, 'success');
+      renderAll();
+    }
+
+    function renderQueue() {
+      const grid = document.getElementById('queue-grid');
+      grid.innerHTML = '';
+      const now = Date.now();
+
+      state.slots.forEach((slot, idx) => {
+        const card = document.createElement('div');
+        if (!slot.unlocked) {
+          card.className = 'rounded-lg bg-[#161311] border border-[#312922] p-3 flex items-center justify-between gap-2';
+          card.innerHTML = `
+            <div>
+              <div class="text-xs font-bold text-stone-400">🔒 Slot ${idx + 1}</div>
+              <div class="text-[11px] text-stone-500">Locked</div>
+            </div>
+            <button type="button" data-unlock="${idx}" class="px-2.5 py-1 rounded bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/50 text-[11px] font-bold text-amber-300 transition">UNLOCK ${slot.cost}</button>
+          `;
+        } else if (!slot.job) {
+          card.className = 'rounded-lg bg-[#171412] border border-dashed border-[#3a3028] p-3 flex items-center gap-3';
+          card.innerHTML = `
+            <div class="w-9 h-9 rounded-lg bg-[#110e0c] border border-[#2f2720] flex items-center justify-center text-stone-500 font-bold">+</div>
+            <div>
+              <div class="text-xs font-bold text-stone-300">Empty Slot</div>
+              <div class="text-[11px] text-stone-500">Pick a recipe</div>
+            </div>
+          `;
+        } else {
+          const remaining = Math.max(0, Math.ceil((slot.endsAt - now) / 1000));
+          const total = Math.max(1, Math.ceil((slot.endsAt - slot.startedAt) / 1000));
+          const pct = Math.min(100, Math.round(((total - remaining) / total) * 100));
+          const done = remaining === 0;
+
+          card.className = `rounded-lg bg-[#1b1613] border p-2.5 flex flex-col gap-2 ${done ? 'border-emerald-500/80' : 'border-amber-500/50'}`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${getItemIconSVG(slot.job.shape, slot.job.color, 'w-7 h-7 shrink-0')}
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-stone-100 truncate">${slot.job.qty}x ${slot.job.name}</div>
+                  <div class="text-[11px] ${done ? 'text-emerald-400 font-semibold' : 'text-amber-300'}">${done ? 'Tamamlandı!' : formatTime(remaining)}</div>
+                </div>
+              </div>
+              ${done
+                ? `<button type="button" data-claim="${idx}" class="px-2.5 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-[11px] font-extrabold">AL</button>`
+                : `<button type="button" data-finish="${idx}" class="px-2 py-1 rounded bg-[#2a231e] hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 text-[10px] font-bold">Bitir</button>`
+              }
+            </div>
+            <div class="w-full h-1.5 bg-[#100e0c] rounded-full overflow-hidden">
+              <div class="h-full ${done ? 'bg-emerald-400' : 'bg-amber-500'}" style="width:${pct}%"></div>
+            </div>
+          `;
+        }
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-unlock]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-unlock'));
+          state.slots[i].unlocked = true;
+          saveState();
+          showToast(`Slot ${i + 1} kilidi açıldı!`, 'success');
+            });
+      });
+
+      grid.querySelectorAll('[data-finish]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-finish'));
+          if (state.slots[i].job) {
+            state.slots[i].job.endsAt = Date.now();
+            saveState();
+                }
+        });
+      });
+
+      grid.querySelectorAll('[data-claim]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-claim'));
+          const job = state.slots[i].job;
+          if (job) {
+            state.inventory[job.name] = (state.inventory[job.name] || 0) + job.qty;
+            state.slots[i].job = null;
+            saveState();
+            showToast(`${job.qty}x ${job.name} envantere eklendi!`, 'success');
+            renderAll();
+          }
+        });
+      });
+    }
+
+    function getAllKnownMaterials() {
+      return Array.from(new Set([
+        ...Object.keys(state.inventory),
+        ...state.recipes.map(r => r.name),
+        ...state.recipes.flatMap(r => r.ingredients.map(i => i.name))
+      ])).sort();
+    }
+
+    function renderInventoryModal() {
+      document.getElementById('inv-gold-input').value = state.gold;
+      const list = document.getElementById('inventory-list');
+      const q = state.invSearch.trim().toLowerCase();
+      const allKeys = getAllKnownMaterials().filter(k => !q || k.toLowerCase().includes(q));
+
+      list.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${allKeys.map(name => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#14110f] border border-[#312922]">
+          <span class="text-xs font-semibold text-stone-200 truncate mr-2">${name}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-inv-dec="${name}" class="w-6 h-6 rounded bg-[#26201c] hover:bg-[#352c25] text-xs font-bold text-stone-300">-</button>
+            <input type="number" min="0" data-inv-num="${name}" value="${state.inventory[name] || 0}" class="w-14 px-1.5 py-0.5 text-center rounded bg-[#100e0c] border border-[#3a3028] text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-500" />
+            <button type="button" data-inv-inc="${name}" class="w-6 h-6 rounded bg-[#26201c] hover:bg-[#352c25] text-xs font-bold text-stone-300">+</button>
+          </div>
+        </div>
+      `).join('')}</div>`;
+
+      list.querySelectorAll('[data-inv-num]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const k = inp.getAttribute('data-inv-num');
+          state.inventory[k] = Math.max(0, Number(inp.value) || 0);
+          saveState();
+          renderAll();
+        });
+      });
+
+      list.querySelectorAll('[data-inv-inc]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.getAttribute('data-inv-inc');
+          state.inventory[k] = (state.inventory[k] || 0) + 1;
+          saveState();
+          renderInventoryModal();
+          renderAll();
+        });
+      });
+      list.querySelectorAll('[data-inv-dec]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.getAttribute('data-inv-dec');
+          state.inventory[k] = Math.max(0, (state.inventory[k] || 0) - 1);
+          saveState();
+          renderInventoryModal();
+          renderAll();
+        });
+      });
+    }
+
+    function openEditor(recipe = null) {
+      const modal = document.getElementById('modal-editor');
+      const tabSel = document.getElementById('ed-tab');
+      tabSel.innerHTML = TABS.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+
+      if (recipe) {
+        document.getElementById('editor-title').textContent = `${recipe.name} — Tarifi Düzenle`;
+        document.getElementById('ed-id').value = recipe.id;
+        document.getElementById('ed-name').value = recipe.name;
+        document.getElementById('ed-tab').value = recipe.tab;
+        document.getElementById('ed-rarity').value = recipe.rarity;
+        document.getElementById('ed-mult').value = recipe.mult;
+        document.getElementById('ed-time').value = recipe.time;
+        document.getElementById('ed-gold').value = recipe.gold;
+        document.getElementById('ed-color').value = recipe.color;
+        document.getElementById('ed-note').value = recipe.note || '';
+        document.getElementById('ed-ingredients').value = recipe.ingredients.map(i => `${i.name}, ${i.qty}`).join('\n');
+      } else {
+        document.getElementById('editor-title').textContent = 'Yeni Tarif Ekle';
+        document.getElementById('ed-id').value = '';
+        document.getElementById('ed-name').value = '';
+        document.getElementById('ed-tab').value = state.activeTab;
+        document.getElementById('ed-rarity').value = 'LEGENDARY';
+        document.getElementById('ed-mult').value = '5x Multiplier';
+        document.getElementById('ed-time').value = 180;
+        document.getElementById('ed-gold').value = 5000;
+        document.getElementById('ed-color').value = '#f59e0b';
+        document.getElementById('ed-note').value = '';
+        document.getElementById('ed-ingredients').value = 'Rainbow Crystal, 1';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function renderProfiles() {
+      const sel = document.getElementById('profile-select');
+      if (!sel) return;
+      sel.innerHTML = Object.keys(state.profiles).map(name =>
+        `<option value="${name}" ${name === state.activeProfile ? 'selected' : ''}>${name}</option>`
+      ).join('');
+    }
+
+    document.getElementById('profile-select').addEventListener('change', (e) => {
+      saveState();
+      const next = e.target.value;
+      if (!state.profiles[next]) return;
+      state.activeProfile = next;
+      const p = state.profiles[next];
+      state.inventory = { ...(p.inventory || {}) };
+      state.gold = typeof p.gold === 'number' ? p.gold : 0;
+      state.pinned = Array.isArray(p.pinned) ? [...p.pinned] : [];
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btn-add-profile').addEventListener('click', () => {
+      const name = prompt('Yeni profil adı (ör. Arkadaşım):');
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      saveState();
+      if (!state.profiles[clean]) {
+        state.profiles[clean] = { inventory: {}, gold: 0, pinned: [] };
+      }
+      state.activeProfile = clean;
+      state.inventory = { ...state.profiles[clean].inventory };
+      state.gold = state.profiles[clean].gold;
+      state.pinned = [...state.profiles[clean].pinned];
+      saveState();
+      renderAll();
+    });
+
+    function renderAll() {
+      renderProfiles();
+      updateLocationToggleUI();
+      document.getElementById('gold-display').textContent = formatGold(state.gold);
+      const pinBtn = document.getElementById('btn-pin-filter');
+      pinBtn.classList.toggle('border-amber-500', state.pinOnly);
+      pinBtn.classList.toggle('bg-amber-500/20', state.pinOnly);
+      renderTabs();
+      renderGrid();
+      renderInspector();
+    }
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderGrid();
+    });
+
+    document.getElementById('inv-search').addEventListener('input', (e) => {
+      state.invSearch = e.target.value;
+      renderInventoryModal();
+    });
+
+    document.getElementById('inv-gold-input').addEventListener('input', (e) => {
+      state.gold = Math.max(0, Number(e.target.value) || 0);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btn-inv-zero').addEventListener('click', () => {
+      getAllKnownMaterials().forEach(k => { state.inventory[k] = 0; });
+      saveState();
+      renderInventoryModal();
+      renderAll();
+      showToast('Tüm envanter sıfırlandı (0).', 'info');
+    });
+
+    document.getElementById('btn-inv-test').addEventListener('click', () => {
+      getAllKnownMaterials().forEach(k => { state.inventory[k] = (state.inventory[k] || 0) + 10; });
+      saveState();
+      renderInventoryModal();
+      renderAll();
+      showToast('Tüm malzemelere +10 eklendi!', 'success');
+    });
+
+    function updateLocationToggleUI() {
+      const btn = document.getElementById('btn-toggle-locations');
+      const lbl = document.getElementById('lbl-toggle-locations');
+      if (!btn || !lbl) return;
+      if (state.showLocations) {
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-sky-950/70 border border-sky-500/60 text-xs font-medium text-sky-200 hover:bg-sky-900/60 transition flex items-center gap-1.5';
+        lbl.textContent = 'Çıkış Yerleri: Açık';
+      } else {
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-[#120f0d] border border-[#3a3028] text-xs font-medium text-stone-400 hover:border-sky-500/40 hover:text-stone-200 transition flex items-center gap-1.5';
+        lbl.textContent = 'Çıkış Yerleri: Kapalı';
+      }
+    }
+
+    document.getElementById('btn-toggle-locations').addEventListener('click', () => {
+      state.showLocations = !state.showLocations;
+      saveState();
+      updateLocationToggleUI();
+      renderInspector();
+    });
+
+    document.getElementById('btn-pin-filter').addEventListener('click', () => {
+      state.pinOnly = !state.pinOnly;
+      renderAll();
+    });
+
+    document.getElementById('btn-add-gold').addEventListener('click', () => {
+      state.gold += 25000;
+      saveState();
+      showToast('+$25,000 Altın eklendi!', 'success');
+      renderAll();
+    });
+
+    document.getElementById('btn-inventory').addEventListener('click', () => {
+      renderInventoryModal();
+      document.getElementById('modal-inventory').classList.remove('hidden');
+    });
+    document.getElementById('close-inventory').addEventListener('click', () => {
+      document.getElementById('modal-inventory').classList.add('hidden');
+    });
+
+    document.getElementById('btn-new-recipe').addEventListener('click', () => openEditor(null));
+    document.getElementById('close-editor').addEventListener('click', () => document.getElementById('modal-editor').classList.add('hidden'));
+    document.getElementById('cancel-editor').addEventListener('click', () => document.getElementById('modal-editor').classList.add('hidden'));
+
+    document.getElementById('editor-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idVal = document.getElementById('ed-id').value;
+      const name = document.getElementById('ed-name').value.trim();
+      const tab = document.getElementById('ed-tab').value;
+      const rarity = document.getElementById('ed-rarity').value;
+      const mult = document.getElementById('ed-mult').value.trim() || '1x Multiplier';
+      const time = Math.max(1, Number(document.getElementById('ed-time').value) || 60);
+      const gold = Math.max(0, Number(document.getElementById('ed-gold').value) || 0);
+      const color = document.getElementById('ed-color').value;
+      const note = document.getElementById('ed-note').value.trim();
+
+      const rawIng = document.getElementById('ed-ingredients').value.split('\n').map(l => l.trim()).filter(Boolean);
+      const ingredients = rawIng.map(line => {
+        const parts = line.split(',');
+        return { name: (parts[0] || 'Ore').trim(), qty: Math.max(1, Number(parts[1]) || 1) };
+      });
+
+      if (idVal) {
+        const idx = state.recipes.findIndex(r => r.id === idVal);
+        if (idx !== -1) {
+          state.recipes[idx] = { ...state.recipes[idx], name, tab, rarity, mult, time, gold, color, note, ingredients, verified: true };
+        }
+      } else {
+        const newId = 'custom_' + Date.now();
+        state.recipes.push({ id: newId, name, tab, rarity, mult, time, gold, color, shape: 'crystal', note, ingredients, verified: true });
+        state.activeTab = tab;
+        state.selectedId = newId;
+      }
+
+      saveState();
+      document.getElementById('modal-editor').classList.add('hidden');
+      showToast(`${name} tarifi kaydedildi!`, 'success');
+      renderAll();
+    });
+
+    setInterval(() => {
+      if (state.slots.some(s => s.job)) {
+        }
+    }, 1000);
+
+    renderAll();
+  </script>
+</body>
+</html>
