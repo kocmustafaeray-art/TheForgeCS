@@ -83,6 +83,10 @@
           <span class="text-[11px] text-amber-400/70 ml-1">+25k</span>
         </button>
 
+        <button id="btn-forge-sim" type="button" class="px-3 py-1.5 rounded-lg bg-purple-700/25 hover:bg-purple-700/40 border border-purple-500/50 text-xs sm:text-sm font-semibold text-purple-200 transition">
+          ⚒️ Forge Simülatörü
+        </button>
+
         <button id="btn-inventory" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-700/25 hover:bg-emerald-700/40 border border-emerald-500/50 text-xs sm:text-sm font-semibold text-emerald-200 transition">
           🎒 Envanterim
         </button>
@@ -94,7 +98,7 @@
     </header>
 
     <!-- Region Tabs + Search Bar -->
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-2.5 bg-[#181412] border-b border-[#342b24]">
+    <div id="craft-toolbar" class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-2.5 bg-[#181412] border-b border-[#342b24]">
       <nav id="tabs-container" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0" aria-label="Bölge Sekmeleri"></nav>
 
       <div class="flex items-center gap-2 shrink-0">
@@ -120,7 +124,7 @@
     </div>
 
     <!-- Main Workspace: Left Grid + Right Inspector -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
+    <main id="craft-main" class="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
       <!-- Recipe Grid -->
       <section class="lg:col-span-6 xl:col-span-6 flex flex-col">
         <div id="recipe-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
@@ -135,6 +139,8 @@
       </aside>
     </main>
 
+    <!-- Forge Simulator View -->
+    <section id="forge-sim-view" class="hidden p-4 space-y-4"></section>
 
   </div>
 
@@ -375,6 +381,17 @@
       inspectorTab: saved?.inspectorTab || 'tree', // 'recipe' | 'tree' | 'farm'
       useInventoryInPlan: saved?.useInventoryInPlan !== undefined ? saved.useInventoryInPlan : true,
       collapsedTreeNodes: saved?.collapsedTreeNodes || {},
+      viewMode: saved?.viewMode || 'craft',
+      forge: saved?.forge || {
+        mode: 'weapon',
+        classId: 'katana',
+        slots: [
+          { ore: 'Fireatacckite', qty: 4 },
+          { ore: 'Vanegos', qty: 4 },
+          { ore: 'Kitsunite', qty: 4 },
+          { ore: '', qty: 0 }
+        ]
+      },
       showLocations: saved?.showLocations !== undefined ? saved.showLocations : true,
       search: '',
       invSearch: '',
@@ -1330,6 +1347,468 @@
       renderAll();
     });
 
+    const FORGE_ORES = [
+      { name: 'Aidaite', mult: 28.50, target: 'armor', effects: [{ label: 'Vitality', max: 25, unit: '%' }, { label: 'Silah Yetenek Hasarı', max: 20, unit: '%' }] },
+      { name: 'Fireatacckite', mult: 28.25, target: 'weapon', effects: [{ label: 'Arcane Missile Şansı (3× %120 hasar)', max: 35, unit: '%' }, { label: 'Saldırı Menzili', max: 15, unit: '%' }] },
+      { name: 'Frost Star', mult: 27.75, target: 'weapon', effects: [{ label: 'Snow Yavaşlatma Şansı (%30 yavaşlatma, 8s)', max: 70, unit: '%' }] },
+      { name: 'Kitsunite', mult: 27.50, target: 'both', weaponEffects: [{ label: 'Lightning Chain Şansı (%80 hasar, 5 hedef)', max: 60, unit: '%' }, { label: 'Smite Şansı (%50 hasar)', max: 50, unit: '%' }, { label: 'Burn Şansı (%40 hasar, 5s)', max: 50, unit: '%' }, { label: 'Explosion Şansı (%70 hasar)', max: 40, unit: '%' }], armorEffects: [{ label: 'Vitality', max: 25, unit: '%' }, { label: 'HP Yenileme/sn', max: 15, unit: '' }, { label: 'Thorn Hasarı', max: 6, unit: '%' }, { label: 'Yield Şansı', max: 9, unit: '%' }, { label: 'Luck Artışı', max: 7, unit: '%' }] },
+      { name: 'Galaxite', mult: 25.00, target: 'both', weaponEffects: [{ label: 'Black Hole Şansı (65 stud çekim + %60 AoE)', max: 30, unit: '%' }, { label: 'Crit Şansı', max: 45, unit: '%' }, { label: 'Crit Hasarı', max: 20, unit: '%' }], armorEffects: [{ label: 'Vitality', max: 8, unit: '%' }, { label: 'HP Yenileme/sn', max: 8, unit: '' }, { label: 'Hasar Azaltma Şansı (%50 azaltma)', max: 50, unit: '%' }, { label: 'Thorn Hasarı', max: 2, unit: '%' }] },
+      { name: 'Umutite', mult: 24.90, target: 'armor', effects: [{ label: 'Kalkan (15s hasarsız kalınca Max HP %5-%25)', max: 25, unit: '%' }] },
+      { name: 'Echotite', mult: 22.00, target: 'weapon', effects: [{ label: 'AoE Patlama Şansı (%50 hasar)', max: 40, unit: '%' }, { label: 'Çift Vuruş (Reverberation)', max: 8, unit: '%' }, { label: 'Daha Hızlı Stun', max: 20, unit: '%' }] },
+      { name: 'Vooite', mult: 21.00, target: 'both', effects: [{ label: 'Düşük HP (%35 altı) Zehir Bulutu (%40/sn, 5s)', max: 40, unit: '%' }] },
+      { name: 'Vanegos', mult: 19.50, target: 'weapon', effects: [{ label: 'Lethality (Fiziksel Hasar)', max: 40, unit: '%' }, { label: 'Vitality (Ceza)', max: -20, unit: '%' }, { label: 'Stamina & Swiftness (Ceza)', max: -10, unit: '%' }] },
+      { name: 'Zephyte', mult: 18.50, target: 'armor', effects: [{ label: 'Swiftness (Hareket Hızı)', max: 30, unit: '%' }] },
+      { name: 'Aether Lotus', mult: 18.00, target: 'armor', effects: [{ label: 'Vitality', max: 30, unit: '%' }, { label: 'Hasar Azaltma Şansı (%65 azaltma)', max: 60, unit: '%' }, { label: 'HP Yenileme/sn', max: 18, unit: '' }] },
+      { name: 'Sentira', mult: 16.30, target: 'armor', effects: [{ label: 'Vitality', max: 5, unit: '%' }, { label: 'HP Yenileme/sn', max: 10, unit: '' }, { label: 'Hasar Azaltma Şansı (%50 azaltma)', max: 50, unit: '%' }, { label: 'Thorn Hasarı', max: 3, unit: '%' }] },
+      { name: 'Heavenly Orb', mult: 15.15, target: 'armor', effects: [{ label: 'Vitality', max: 5, unit: '%' }, { label: 'HP Yenileme/sn', max: 15, unit: '' }, { label: 'Hasar Azaltma Şansı (%30 azaltma)', max: 45, unit: '%' }] },
+      { name: 'Gargantuan', mult: 15.00, target: 'weapon', effects: [{ label: 'Burn Şansı (%10/sn, 2s)', max: 20, unit: '%' }, { label: 'AoE Patlama Şansı (%50 hasar)', max: 35, unit: '%' }] },
+      { name: 'Kokorite', mult: 14.75, target: 'both', effects: [{ label: 'Lethality', max: 30, unit: '%' }, { label: 'Vitality / Endurance / Swiftness (Ceza)', max: -5, unit: '%' }] },
+      { name: 'Golem Heart', mult: 14.00, target: 'weapon', effects: [{ label: 'Crit Şansı', max: 40, unit: '%' }, { label: 'Crit Hasarı', max: 15, unit: '%' }, { label: 'Yavaşlatma Şansı (%25 hasar, 3s)', max: 25, unit: '%' }] },
+      { name: 'Heavenite', mult: 13.70, target: 'weapon', effects: [{ label: 'Smite Şansı (%25 hasar)', max: 40, unit: '%' }] },
+      { name: 'Yin-Yang', mult: 13.50, target: 'none', effects: [] },
+      { name: 'Yin', mult: 13.00, target: 'armor', effects: [{ label: 'Vitality', max: 8, unit: '%' }, { label: '%35 HP Altı Hasar & Hız (8s)', max: 25, unit: '%' }] },
+      { name: 'Sealed Curse', mult: 12.50, target: 'both', effects: [{ label: 'Lethality', max: 30, unit: '%' }, { label: 'Vitality (Ceza)', max: -20, unit: '%' }, { label: 'Swiftness (Ceza)', max: -15, unit: '%' }] },
+      { name: 'Yeti Heart', mult: 12.00, target: 'weapon', effects: [{ label: 'Crit Şansı', max: 30, unit: '%' }, { label: 'Crit Hasarı', max: 10, unit: '%' }, { label: 'Saldırı Hızı', max: 10, unit: '%' }] },
+      { name: 'Heart Of The Island', mult: 11.00, target: 'armor', effects: [{ label: 'Vitality', max: 30, unit: '%' }, { label: '%20 HP Altı Acil İyileşme (2 dk CD)', max: 50, unit: '%' }] },
+      { name: 'Suryafal', mult: 10.50, target: 'none', effects: [] },
+      { name: 'Onyx', mult: 10.00, target: 'weapon', effects: [{ label: 'Crit Şansı', max: 35, unit: '%' }, { label: 'Crit Hasarı', max: 17.5, unit: '%' }] },
+      { name: 'Azuryxite', mult: 11.50, target: 'armor', effects: [{ label: 'Vitality & Defans', max: 25, unit: '%' }] },
+      { name: "Tiger's Eye", mult: 8.50, target: 'weapon', effects: [{ label: 'Saldırı Hızı & Fiziksel Hasar', max: 20, unit: '%' }, { label: 'Vitality (Ceza)', max: -10, unit: '%' }] },
+      { name: 'Zenstone', mult: 9.50, target: 'none', effects: [] },
+      { name: 'Duquack', mult: 9.00, target: 'armor', effects: [{ label: 'Zıplama & Dash Mesafesi', max: 20, unit: '%' }] },
+      { name: 'Earthite', mult: 6.50, target: 'armor', effects: [{ label: 'Vitality', max: 20, unit: '%' }, { label: 'Swiftness (Ceza)', max: -10, unit: '%' }] },
+
+      { name: 'Prismatic Heart', mult: 10.00, target: 'weapon', effects: [{ label: 'Crit Şansı', max: 20, unit: '%' }, { label: 'Crit Hasarı', max: 5, unit: '%' }, { label: 'Yavaşlatma Şansı (2s)', max: 15, unit: '%' }] },
+      { name: 'Duranite', mult: 9.00, target: 'armor', effects: [{ label: 'Vitality', max: 20, unit: '%' }, { label: 'Hasar Azaltma Şansı (%25 azaltma)', max: 25, unit: '%' }] },
+      { name: 'Etherealite', mult: 8.50, target: 'armor', effects: [{ label: 'Vitality', max: 35, unit: '%' }] },
+      { name: 'Iceite', mult: 8.00, target: 'weapon', effects: [{ label: 'Dondurma Şansı (2s, 12s CD)', max: 25, unit: '%' }] },
+      { name: 'Voidstar', mult: 7.50, target: 'weapon', effects: [{ label: 'Crit Şansı', max: 33.3, unit: '%' }, { label: 'Crit Hasarı', max: 15, unit: '%' }, { label: 'Vitality (Ceza)', max: -15, unit: '%' }] },
+      { name: 'Arcane Crystal', mult: 7.50, target: 'none', effects: [] },
+      { name: 'Moon Stone', mult: 7.00, target: 'weapon', effects: [{ label: 'Gece Fiziksel Hasar', max: 25, unit: '%' }] },
+      { name: 'Sanctis', mult: 6.50, target: 'armor', effects: [{ label: 'Stamina / Endurance', max: 18, unit: '%' }] },
+      { name: 'Crimsonite', mult: 6.50, target: 'weapon', effects: [{ label: 'Fiziksel Hasar', max: 20, unit: '%' }] },
+      { name: 'Darkryte', mult: 6.30, target: 'armor', effects: [{ label: 'Gölge Dodge Şansı (Tam Kaçınma)', max: 15, unit: '%' }] },
+      { name: 'Snowite', mult: 6.00, target: 'weapon', effects: [{ label: 'Saldırı & Hareket Yavaşlatma Şansı (%15)', max: 30, unit: '%' }] },
+      { name: 'Malachite', mult: 6.00, target: 'weapon', effects: [{ label: 'Zehir Şansı (%10/sn, 3s)', max: 33, unit: '%' }] },
+      { name: 'Demonite', mult: 5.50, target: 'both', weaponEffects: [{ label: 'Burn Şansı (%20 hasar, 2s)', max: 15, unit: '%' }], armorEffects: [{ label: 'Hasar Alınca Yakma Şansı', max: 25, unit: '%' }] },
+      { name: 'Velchire', mult: 5.50, target: 'armor', effects: [{ label: 'Hareket Hızı', max: 20, unit: '%' }] },
+      { name: 'Rainbow Crystal', mult: 5.25, target: 'none', effects: [] },
+      { name: 'Magmaite', mult: 5.00, target: 'weapon', effects: [{ label: 'AoE Patlama Şansı (%50 hasar)', max: 35, unit: '%' }] },
+      { name: 'Lightite', mult: 4.60, target: 'armor', effects: [{ label: 'Hareket Hızı', max: 15, unit: '%' }] },
+      { name: 'Fireite', mult: 4.50, target: 'weapon', effects: [{ label: 'Burn Şansı (%20 hasar, 2s)', max: 30, unit: '%' }] },
+      { name: 'Frost Fossil', mult: 4.50, target: 'both', effects: [{ label: 'Fiziksel Hasar', max: 17.5, unit: '%' }, { label: 'Hareket Hızı (Ceza)', max: -5, unit: '%' }] },
+      { name: 'Eye Ore', mult: 4.00, target: 'both', effects: [{ label: 'Hasar Artışı', max: 15, unit: '%' }, { label: 'Max HP (Ceza)', max: -10, unit: '%' }] },
+      { name: 'Graphite', mult: 4.00, target: 'armor', effects: [{ label: 'Vitality', max: 5, unit: '%' }, { label: 'Hasar Azaltma Şansı (%12 azaltma)', max: 20, unit: '%' }] },
+      { name: 'Mythril', mult: 3.50, target: 'armor', effects: [{ label: 'Ekstra Defans', max: 15, unit: '%' }] },
+      { name: 'Blue Crystal', mult: 3.40, target: 'none', effects: [] },
+      { name: 'Rivalite', mult: 3.33, target: 'weapon', effects: [{ label: 'Crit Şansı', max: 20, unit: '%' }] },
+      { name: 'Crimson Crystal', mult: 3.30, target: 'none', effects: [] },
+      { name: 'Green Crystal', mult: 3.20, target: 'none', effects: [] },
+      { name: 'Magenta Crystal', mult: 3.10, target: 'none', effects: [] },
+      { name: 'Orange Crystal', mult: 3.00, target: 'none', effects: [] },
+      { name: 'Uranium', mult: 3.00, target: 'armor', effects: [{ label: 'Savaşta Max HP Bazlı AoE Hasar', max: 5, unit: '%' }] },
+      { name: 'Ruby', mult: 2.95, target: 'none', effects: [] },
+      { name: 'Emerald', mult: 2.55, target: 'none', effects: [] },
+      { name: 'Cuprite', mult: 2.43, target: 'none', effects: [] },
+      { name: 'Obsidian', mult: 2.35, target: 'armor', effects: [{ label: 'Ekstra Defans', max: 30, unit: '%' }] },
+      { name: 'Sapphire', mult: 2.25, target: 'none', effects: [] },
+      { name: 'Diamond', mult: 2.00, target: 'none', effects: [] },
+      { name: 'Topaz', mult: 1.75, target: 'none', effects: [] },
+      { name: 'Amethyst', mult: 1.65, target: 'none', effects: [] },
+      { name: 'Quartz', mult: 1.50, target: 'none', effects: [] },
+      { name: 'Lapis Lazuli', mult: 1.30, target: 'none', effects: [] },
+      { name: 'Titanium', mult: 1.15, target: 'none', effects: [] },
+      { name: 'Cobalt', mult: 1.00, target: 'none', effects: [] }
+    ];
+
+    const FORGE_CLASSES = {
+      weapon: [
+        { id: 'dagger', label: 'Dagger — 3 Ore (%100)', recQty: 3, minQty: 3, note: '3 ore ile %100 Dagger çıkar.' },
+        { id: 'straight_1111', label: 'Straight Sword [1-1-1-1] — 4 Ore (%14)', recQty: 4, minQty: 4, note: '1-1-1-1 Metodu: 4 farklı ore × 1 = %14 Straight Sword (%86 Dagger). Dagger gelirse geri dönüştürüp aynı 4 ore ile tekrar dene!' },
+        { id: 'straight', label: 'Straight Sword — Min 4 (%14) / Opt 6 (%86)', recQty: 6, minQty: 4, note: '4 ore: %14 şans | 6 ore: %86 Straight Sword, %14 Dagger.' },
+        { id: 'mace', label: 'Gauntlets / Mace — Min 7 (%20) / Opt 9 (%65)', recQty: 9, minQty: 7, note: '7 ore: %20 şans | 9 ore: %65 Gauntlet/Mace.' },
+        { id: 'katana', label: 'Katana / Axe — Min 9 (%10) / Opt 12 (%72)', recQty: 12, minQty: 9, note: '9 ore: %10 şans | 12 ore: %72 Katana.' },
+        { id: 'spear', label: 'Great Sword / Spear — Min 12 (%3) / Opt 16 (%69)', recQty: 16, minQty: 12, note: '12 ore: %3 şans | 16 ore: %69 Great Sword/Spear.' },
+        { id: 'greataxe', label: 'Great Axe — Opt 22 Ore (%67)', recQty: 22, minQty: 18, note: '22 ore: %67 Great Axe.' },
+        { id: 'colossal', label: 'Colossal Sword — Min 30 (%49+) / Opt 55 (%73)', recQty: 55, minQty: 30, note: '30 ore ile %49+ başlar, 55 ore ile %73 Colossal Sword.' }
+      ],
+      armor: [
+        { id: 'light_helm', label: 'Light Helmet — 3 Ore (%100)', recQty: 3, minQty: 3, note: '3 ore ile %100 Light Helmet.' },
+        { id: 'light_leg', label: 'Light Leggings — Min 5 (%11) / Opt 7 (%67)', recQty: 7, minQty: 5, note: '5 ore: %11 | 7 ore: %67 Light Leggings.' },
+        { id: 'light_chest', label: 'Light Chestplate — Min 7 (%1) / Opt 10 (%53)', recQty: 10, minQty: 7, note: '7 ore: %1 | 10 ore: %53 Light Chestplate.' },
+        { id: 'med_helm', label: 'Medium Helmet — Min 10 (%9) / Opt 13 (%60)', recQty: 13, minQty: 10, note: '10 ore: %9 | 13 ore: %60 Medium Helmet.' },
+        { id: 'med_leg', label: 'Medium Leggings — Opt 16 Ore (%57)', recQty: 16, minQty: 13, note: '16 ore: %57 Medium Leggings.' },
+        { id: 'med_chest', label: 'Medium Chestplate — Opt 21 Ore (%63)', recQty: 21, minQty: 18, note: '21 ore: %63 Medium Chestplate.' },
+        { id: 'heavy_helm', label: 'Heavy Helmet — Opt 25 Ore (%51)', recQty: 25, minQty: 22, note: '25 ore: %51 Heavy Helmet.' },
+        { id: 'heavy_leg', label: 'Heavy Leggings — Opt 30 Ore (%49)', recQty: 30, minQty: 26, note: '30 ore: %49 Heavy Leggings.' },
+        { id: 'heavy_chest', label: 'Heavy Chestplate — Min 33 (%47+) / Opt 55 (%86)', recQty: 55, minQty: 33, note: '33+ ore ile baskın hale gelir, 55 ore ile %86 Heavy Chestplate.' }
+      ]
+    };
+
+    const FORGE_PRESETS = [
+      { id: 'bis_weapon', label: '🏆 Endgame Silah BiS', mode: 'weapon', classId: 'katana', ratios: [['Fireatacckite', 0.40], ['Vanegos', 0.30], ['Kitsunite', 0.30]] },
+      { id: 'bis_armor', label: '🏆 Endgame Zırh Tank BiS', mode: 'armor', classId: 'heavy_chest', ratios: [['Galaxite', 0.30], ['Aether Lotus', 0.30], ['Kitsunite', 0.20], ['Aidaite', 0.20]] },
+      { id: 'raid_weapon', label: '⚔️ Raid Silah (Echotite + Galaxite)', mode: 'weapon', classId: 'katana', ratios: [['Galaxite', 0.35], ['Echotite', 0.35], ['Onyx', 0.30]] },
+      { id: 'raid_armor', label: '🛡️ Raid Zırh (Sentira + Heavenly)', mode: 'armor', classId: 'heavy_chest', ratios: [['Sentira', 0.35], ['Heavenly Orb', 0.35], ['Duranite', 0.30]] },
+      { id: 'w4_mid_weapon', label: '🌸 W4 Mid-Game Silah', mode: 'weapon', classId: 'katana', ratios: [['Onyx', 0.35], ['Kokorite', 0.35], ['Sealed Curse', 0.30]] },
+      { id: 'w4_mid_armor', label: '🌸 W4 Mid-Game Zırh', mode: 'armor', classId: 'heavy_chest', ratios: [['Heavenly Orb', 0.35], ['Azuryxite', 0.35], ['Yin', 0.30]] },
+      { id: 'm1111_w4', label: '🎲 W4 1-1-1-1 Silah (%14 Straight Sword)', mode: 'weapon', classId: 'straight_1111', ratios: [['Onyx', 0.25], ["Tiger's Eye", 0.25], ['Sealed Curse', 0.25], ['Crimsonite', 0.25]] },
+      { id: 'w4_early_armor', label: '🎋 W4 Early-Game Zırh', mode: 'armor', classId: 'med_chest', ratios: [['Earthite', 0.40], ['Duquack', 0.30], ['Zenstone', 0.30]] }
+    ];
+
+    function getForgeOreData(name) {
+      return FORGE_ORES.find(o => o.name === name) || null;
+    }
+
+    function getOreEffectsForMode(oreObj, mode) {
+      if (!oreObj) return [];
+      if (mode === 'weapon' && oreObj.weaponEffects) return oreObj.weaponEffects;
+      if (mode === 'armor' && oreObj.armorEffects) return oreObj.armorEffects;
+      return oreObj.effects || [];
+    }
+
+    function calcTraitStrength(share) {
+      if (share < 0.10) return 0;
+      if (share >= 0.30) return 1;
+      return 0.10 + ((share - 0.10) / 0.20) * 0.90;
+    }
+
+    function applyForgePreset(presetId) {
+      const p = FORGE_PRESETS.find(x => x.id === presetId);
+      if (!p) return;
+      state.forge.mode = p.mode;
+      state.forge.classId = p.classId;
+      const cls = FORGE_CLASSES[p.mode].find(c => c.id === p.classId) || FORGE_CLASSES[p.mode][0];
+      const total = cls.recQty;
+      const slots = p.ratios.map(([ore, ratio]) => ({ ore, qty: Math.max(1, Math.round(total * ratio)) }));
+      while (slots.length < 4) slots.push({ ore: '', qty: 0 });
+      state.forge.slots = slots.slice(0, 4);
+      saveState();
+      renderForgeSim();
+    }
+
+    function autoSuggestFromInventory() {
+      const mode = state.forge.mode;
+      const cls = FORGE_CLASSES[mode].find(c => c.id === state.forge.classId) || FORGE_CLASSES[mode][0];
+      const targetTotal = cls.recQty;
+
+      // Score ores currently in inventory > 0
+      const candidates = Object.entries(state.inventory || {})
+        .filter(([, qty]) => qty > 0)
+        .map(([name, qty]) => {
+          const data = getForgeOreData(name);
+          const mult = data ? data.mult : 1.0;
+          const traitBonus = data && (data.target === mode || data.target === 'both') ? 6 : 0;
+          return { name, qty, mult, score: mult + traitBonus };
+        })
+        .sort((a, b) => b.score - a.score);
+
+      if (candidates.length === 0) {
+        showToast('Envanterinde hiç ore yok! Önce Envanterim kısmından stok ekle.', 'error');
+        return;
+      }
+
+      const chosen = candidates.slice(0, 4);
+      const sumAvail = chosen.reduce((s, c) => s + c.qty, 0);
+      const slots = [];
+
+      if (sumAvail <= targetTotal) {
+        chosen.forEach(c => slots.push({ ore: c.name, qty: c.qty }));
+      } else {
+        let rem = targetTotal;
+        chosen.forEach((c, idx) => {
+          const ideal = idx === 0 ? Math.ceil(targetTotal * 0.35) : Math.max(1, Math.round(targetTotal * 0.22));
+          const take = Math.min(c.qty, rem, ideal);
+          if (take > 0) {
+            slots.push({ ore: c.name, qty: take });
+            rem -= take;
+          }
+        });
+        // Distribute any leftover up to targetTotal
+        for (let i = 0; i < chosen.length && rem > 0; i++) {
+          const slot = slots[i];
+          if (slot) {
+            const canAdd = Math.min(rem, chosen[i].qty - slot.qty);
+            slot.qty += canAdd;
+            rem -= canAdd;
+          }
+        }
+      }
+
+      while (slots.length < 4) slots.push({ ore: '', qty: 0 });
+      state.forge.slots = slots.slice(0, 4);
+      saveState();
+      renderForgeSim();
+      showToast('Envanterine göre en verimli karışım önerildi!', 'success');
+    }
+
+    function renderForgeSim() {
+      const container = document.getElementById('forge-sim-view');
+      if (!container) return;
+      const f = state.forge;
+      const mode = f.mode === 'armor' ? 'armor' : 'weapon';
+      const classes = FORGE_CLASSES[mode];
+      const activeClass = classes.find(c => c.id === f.classId) || classes[0];
+      f.classId = activeClass.id;
+
+      const totalQty = f.slots.reduce((s, sl) => s + (sl.ore && sl.qty > 0 ? sl.qty : 0), 0);
+      const weightedSum = f.slots.reduce((s, sl) => {
+        if (!sl.ore || sl.qty <= 0) return s;
+        const d = getForgeOreData(sl.ore);
+        return s + ((d ? d.mult : 1) * sl.qty);
+      }, 0);
+      const avgMult = totalQty > 0 ? weightedSum / totalQty : 0;
+
+      const oreOptionsHTML = (selectedName) => {
+        const sorted = [...FORGE_ORES].sort((a, b) => b.mult - a.mult);
+        return `<option value="">— Ore Seç —</option>` + sorted.map(o => {
+          const inv = state.inventory[o.name] || 0;
+          const tag = o.target === 'both' ? 'Silah/Zırh' : o.target === 'weapon' ? 'Silah' : o.target === 'armor' ? 'Zırh' : 'Çarpan';
+          return `<option value="${o.name}" ${o.name === selectedName ? 'selected' : ''}>${o.name} (${o.mult.toFixed(2)}× • ${tag}${inv > 0 ? ` • Stok: ${inv}` : ''})</option>`;
+        }).join('');
+      };
+
+      const slotCardsHTML = f.slots.map((sl, idx) => {
+        const d = sl.ore ? getForgeOreData(sl.ore) : null;
+        const share = totalQty > 0 && sl.ore && sl.qty > 0 ? sl.qty / totalQty : 0;
+        const pct = (share * 100).toFixed(1);
+        const strength = calcTraitStrength(share);
+        const inv = sl.ore ? (state.inventory[sl.ore] || 0) : 0;
+        const craftableRec = sl.ore ? findRecipeByName(sl.ore) : null;
+        const wrongTarget = d && d.target !== 'none' && d.target !== 'both' && d.target !== mode;
+
+        let statusPill = '<span class="text-[10px] text-stone-500">Boş Slot</span>';
+        if (sl.ore && sl.qty > 0) {
+          if (wrongTarget) {
+            statusPill = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-950/80 text-red-300 border border-red-700/50">Sadece ${d.target === 'weapon' ? 'Silah' : 'Zırh'} Trait'i</span>`;
+          } else if (!d || d.target === 'none') {
+            statusPill = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#231d18] text-stone-400 border border-[#3a3028]">%${pct} • Sadece Çarpan</span>`;
+          } else if (strength === 0) {
+            statusPill = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/50">%${pct} • Pasif (&lt;%10)</span>`;
+          } else if (strength < 1) {
+            statusPill = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-700/50">%${pct} • Güç: %${Math.round(strength * 100)}</span>`;
+          } else {
+            statusPill = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-600/60 font-bold">%${pct} • MAKS (%100)</span>`;
+          }
+        }
+
+        return `
+          <div class="bg-[#181411] border border-[#342b24] rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-bold text-stone-400">Slot ${idx + 1}</span>
+                ${ORE_IMAGES[sl.ore] ? `<img src="${ORE_IMAGES[sl.ore]}" alt="${sl.ore}" class="w-5 h-5 rounded object-cover shrink-0" />` : ''}
+                ${statusPill}
+              </div>
+              <div class="flex items-center gap-2">
+                ${sl.ore ? `<span class="text-[10px] ${inv >= sl.qty ? 'text-emerald-400' : 'text-amber-400'}">Stok: ${inv}</span>` : ''}
+                ${craftableRec ? `<button type="button" data-forge-jump="${craftableRec.id}" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-600/20 hover:bg-amber-600/35 text-amber-300 border border-amber-500/40" title="Craft Station'da ağacını aç">🌳 Tarife Git</button>` : ''}
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select data-slot-ore="${idx}" class="flex-1 px-2.5 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] text-xs text-stone-100 focus:border-purple-500 focus:outline-none">
+                ${oreOptionsHTML(sl.ore)}
+              </select>
+              <div class="flex items-center bg-[#100e0c] border border-[#3a3028] rounded-lg overflow-hidden shrink-0">
+                <button type="button" data-slot-minus="${idx}" class="px-2.5 py-1.5 text-xs font-bold text-stone-300 hover:bg-[#241e19]">-</button>
+                <input type="number" min="0" max="999" data-slot-qty="${idx}" value="${sl.qty || 0}" class="w-12 text-center bg-transparent text-xs font-bold text-amber-200 focus:outline-none" />
+                <button type="button" data-slot-plus="${idx}" class="px-2.5 py-1.5 text-xs font-bold text-stone-300 hover:bg-[#241e19]">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Active traits breakdown
+      const traitRows = [];
+      f.slots.forEach(sl => {
+        if (!sl.ore || sl.qty <= 0 || totalQty <= 0) return;
+        const d = getForgeOreData(sl.ore);
+        if (!d || d.target === 'none') return;
+        if (d.target !== 'both' && d.target !== mode) return;
+        const share = sl.qty / totalQty;
+        const strength = calcTraitStrength(share);
+        const effects = getOreEffectsForMode(d, mode);
+        if (!effects.length) return;
+        traitRows.push({ name: d.name, share, strength, effects });
+      });
+
+      const traitsHTML = traitRows.length === 0
+        ? '<p class="text-xs text-stone-400">Seçili slotta bu kategori için aktifleşebilecek bir trait bulunmuyor.</p>'
+        : traitRows.map(tr => {
+            const pctStr = (tr.share * 100).toFixed(1);
+            const effBadges = tr.effects.map(ef => {
+              const val = tr.strength > 0 ? (ef.max * tr.strength) : 0;
+              const valStr = Number.isInteger(val) ? val : val.toFixed(1);
+              const sign = val > 0 ? '+' : '';
+              return `<span class="text-[11px] px-2 py-0.5 rounded ${tr.strength > 0 ? (ef.max < 0 ? 'bg-red-950/70 text-red-300 border-red-700/50' : 'bg-emerald-950/70 text-emerald-300 border-emerald-700/50') : 'bg-[#1f1a17] text-stone-500 border-[#332a23]'} border">${ef.label}: <strong>${sign}${valStr}${ef.unit}</strong></span>`;
+            }).join('');
+            return `
+              <div class="p-2.5 rounded-lg bg-[#181411] border border-[#2f2620] space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-stone-100">${tr.name} <span class="text-stone-400 font-normal">(%${pctStr} pay)</span></span>
+                  <span class="${tr.strength >= 1 ? 'text-emerald-400 font-bold' : tr.strength > 0 ? 'text-sky-300' : 'text-amber-400'}">${tr.strength >= 1 ? 'Maksimum Güç (%100)' : tr.strength > 0 ? `Aktif (%${Math.round(tr.strength * 100)} güç)` : 'Pasif (En az %10 gerekli)'}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">${effBadges}</div>
+              </div>
+            `;
+          }).join('');
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#1a1512] border border-[#3a3028] rounded-xl p-3">
+          <div>
+            <h2 class="text-base font-extrabold text-purple-200">⚒️ Silah &amp; Zırh Forge Simülatörü</h2>
+            <p class="text-xs text-stone-400">En fazla 4 ore karıştır; ortalama çarpanı ve %10–%30 kuralına göre aktifleşen trait güçlerini canlı gör.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-[#100e0c] border border-[#3a3028] p-0.5">
+              <button type="button" data-forge-mode="weapon" class="px-3 py-1 rounded-md text-xs font-bold transition ${mode === 'weapon' ? 'bg-purple-600/30 text-purple-200 border border-purple-500/50' : 'text-stone-400 hover:text-stone-200'}">⚔️ Silah</button>
+              <button type="button" data-forge-mode="armor" class="px-3 py-1 rounded-md text-xs font-bold transition ${mode === 'armor' ? 'bg-purple-600/30 text-purple-200 border border-purple-500/50' : 'text-stone-400 hover:text-stone-200'}">🛡️ Zırh</button>
+            </div>
+            <select id="forge-class-select" class="px-2.5 py-1.5 rounded-lg bg-[#100e0c] border border-[#3a3028] text-xs font-semibold text-amber-200 focus:outline-none">
+              ${classes.map(c => `<option value="${c.id}" ${c.id === activeClass.id ? 'selected' : ''}>${c.label}</option>`).join('')}
+            </select>
+            <button type="button" id="btn-forge-auto" class="px-3 py-1.5 rounded-lg bg-emerald-700/30 hover:bg-emerald-700/50 border border-emerald-500/50 text-xs font-bold text-emerald-200 transition">🎒 Envanterimle En İyisini Öner</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold text-stone-400 mr-1">Meta Şablonlar:</span>
+          ${FORGE_PRESETS.map(p => `<button type="button" data-forge-preset="${p.id}" class="px-2.5 py-1 rounded-lg bg-[#181411] hover:bg-[#251f1a] border border-[#3a3028] hover:border-purple-500/50 text-[11px] font-semibold text-stone-200 transition">${p.label}</button>`).join('')}
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 space-y-2.5">
+            ${slotCardsHTML}
+          </div>
+
+          <div class="lg:col-span-5 space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-[#181411] border border-[#342b24] rounded-xl p-3">
+                <div class="text-[11px] text-stone-400">Ortalama Çarpan</div>
+                <div class="text-2xl font-extrabold text-amber-300 mt-0.5">${avgMult.toFixed(2)}×</div>
+              </div>
+              <div class="bg-[#181411] border border-[#342b24] rounded-xl p-3">
+                <div class="text-[11px] text-stone-400">Toplam Ore / Hedef</div>
+                <div class="text-2xl font-extrabold ${totalQty >= activeClass.recQty ? 'text-emerald-300' : totalQty >= (activeClass.minQty || activeClass.recQty) ? 'text-amber-300' : 'text-stone-200'} mt-0.5">${totalQty} <span class="text-xs font-normal text-stone-400">/ ${activeClass.recQty}</span></div>
+              </div>
+            </div>
+
+            <div class="bg-[#1a1512] border border-purple-500/35 rounded-xl p-3 space-y-1 text-xs">
+              <div class="font-bold text-purple-200 flex items-center justify-between gap-2">
+                <span>🎯 ${activeClass.label}</span>
+                ${totalQty === 4 && mode === 'weapon' ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600/50">1-1-1-1: %14 Straight Sword</span>' : ''}
+              </div>
+              <p class="text-[11px] text-stone-300 leading-relaxed">${activeClass.note || ''}</p>
+            </div>
+
+            <div class="bg-[#14110f] border border-[#342b24] rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Aktifleşen Traitler (%10–%30)</span>
+                <span class="text-[10px] text-stone-400">${mode === 'weapon' ? 'Silah Modu' : 'Zırh Modu'}</span>
+              </div>
+              <div class="space-y-2 max-h-[340px] overflow-y-auto pr-1">${traitsHTML}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('[data-forge-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = btn.getAttribute('data-forge-mode');
+          state.forge.mode = m;
+          state.forge.classId = FORGE_CLASSES[m][0].id;
+          saveState();
+          renderForgeSim();
+        });
+      });
+
+      document.getElementById('forge-class-select').addEventListener('change', (e) => {
+        state.forge.classId = e.target.value;
+        saveState();
+        renderForgeSim();
+      });
+
+      document.getElementById('btn-forge-auto').addEventListener('click', autoSuggestFromInventory);
+
+      container.querySelectorAll('[data-forge-preset]').forEach(btn => {
+        btn.addEventListener('click', () => applyForgePreset(btn.getAttribute('data-forge-preset')));
+      });
+
+      container.querySelectorAll('[data-slot-ore]').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          const i = Number(sel.getAttribute('data-slot-ore'));
+          state.forge.slots[i].ore = e.target.value;
+          if (e.target.value && (!state.forge.slots[i].qty || state.forge.slots[i].qty <= 0)) {
+            state.forge.slots[i].qty = 1;
+          }
+          if (!e.target.value) state.forge.slots[i].qty = 0;
+          saveState();
+          renderForgeSim();
+        });
+      });
+
+      container.querySelectorAll('[data-slot-qty]').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const i = Number(inp.getAttribute('data-slot-qty'));
+          state.forge.slots[i].qty = Math.max(0, Math.min(999, parseInt(e.target.value || '0', 10) || 0));
+          saveState();
+          renderForgeSim();
+        });
+      });
+
+      container.querySelectorAll('[data-slot-minus]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-slot-minus'));
+          state.forge.slots[i].qty = Math.max(0, (state.forge.slots[i].qty || 0) - 1);
+          saveState();
+          renderForgeSim();
+        });
+      });
+
+      container.querySelectorAll('[data-slot-plus]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-slot-plus'));
+          state.forge.slots[i].qty = Math.min(999, (state.forge.slots[i].qty || 0) + 1);
+          saveState();
+          renderForgeSim();
+        });
+      });
+
+      container.querySelectorAll('[data-forge-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-forge-jump');
+          const rec = state.recipes.find(x => x.id === id);
+          if (rec) {
+            state.viewMode = 'craft';
+            state.activeTab = rec.tab;
+            state.selectedId = rec.id;
+            state.qty = 1;
+            saveState();
+            renderAll();
+          }
+        });
+      });
+    }
+
+    function updateViewModeUI() {
+      const isForge = state.viewMode === 'forge';
+      const toolbar = document.getElementById('craft-toolbar');
+      const main = document.getElementById('craft-main');
+      const forgeView = document.getElementById('forge-sim-view');
+      const btn = document.getElementById('btn-forge-sim');
+      if (toolbar) toolbar.classList.toggle('hidden', isForge);
+      if (main) main.classList.toggle('hidden', isForge);
+      if (forgeView) forgeView.classList.toggle('hidden', !isForge);
+      if (btn) {
+        btn.textContent = isForge ? "🧱 Cevher Craft'a Dön" : "⚒️ Forge Simülatörü";
+        btn.className = isForge
+          ? 'px-3 py-1.5 rounded-lg bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/70 text-xs sm:text-sm font-semibold text-amber-200 transition'
+          : 'px-3 py-1.5 rounded-lg bg-purple-700/25 hover:bg-purple-700/40 border border-purple-500/50 text-xs sm:text-sm font-semibold text-purple-200 transition';
+      }
+      if (isForge) renderForgeSim();
+    }
+
     function renderAll() {
       renderProfiles();
       updateLocationToggleUI();
@@ -1341,7 +1820,14 @@
       renderTabs();
       renderGrid();
       renderInspector();
+      updateViewModeUI();
     }
+
+    document.getElementById('btn-forge-sim').addEventListener('click', () => {
+      state.viewMode = state.viewMode === 'forge' ? 'craft' : 'forge';
+      saveState();
+      updateViewModeUI();
+    });
 
     document.getElementById('search-input').addEventListener('input', (e) => {
       state.search = e.target.value;
